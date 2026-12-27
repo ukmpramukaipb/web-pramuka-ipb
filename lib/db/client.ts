@@ -28,8 +28,11 @@ export function getDb(): Database {
   if (globalForDb.__pramukaDb) return globalForDb.__pramukaDb;
   const url = process.env.DATABASE_URL;
   if (!url) throw new DatabaseNotConfiguredError();
-  // `prepare: false` wajib untuk Supabase Transaction pooler (pgbouncer, port 6543).
-  const client = postgres(url, { prepare: false, max: 5 });
+  // Pakai Supabase Session pooler (port 5432). Transaction pooler (6543) terbukti menggantung saat beberapa
+  // kueri dikirim serentak dari satu koneksi (postgres-js mengirimnya berurutan tanpa menunggu), misalnya saat
+  // build halaman statis. `max` kecil menjaga kuota koneksi paket Free; koneksi menganggur ditutup setelah 20 dtk.
+  // `prepare: false` tetap dipasang agar aman bila suatu saat dipakai lewat pooler mode transaksi.
+  const client = postgres(url, { prepare: false, max: 3, idle_timeout: 20, connect_timeout: 15 });
   globalForDb.__pramukaDb = drizzle(client, { schema });
   return globalForDb.__pramukaDb;
 }

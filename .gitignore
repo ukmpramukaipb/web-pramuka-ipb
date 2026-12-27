@@ -56,3 +56,5 @@ next-env.d.ts
 
 .vercel
 .env*
+# templat variabel lingkungan (tanpa rahasia) tetap di-commit; baris ini harus paling akhir
+!.env.example

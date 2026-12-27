@@ -56,7 +56,7 @@ Salin `.env.example` menjadi `.env.local`.
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | ya (produksi) | Mengaktifkan mode Supabase. Diinline saat build — atur **sebelum** `npm run build`. |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | ya | Service role hanya di server (storage bertanda tangan, seed, cron). |
-| `DATABASE_URL` | ya | Connection string Postgres (Transaction pooler, port 6543). Dipakai Drizzle, middleware, dan seed. |
+| `DATABASE_URL` | ya | Connection string Postgres lewat **Session pooler, port 5432**. Dipakai Drizzle, middleware, dan seed. Transaction pooler (6543) menggantung saat kueri serentak, jangan dipakai. |
 | `AUTH_SECRET` | ya (mode Supabase) | ≥32 karakter acak; menandatangani cookie aktivitas dan cookie reset. |
 | `NEXT_PUBLIC_SITE_URL` | ya | URL publik aplikasi; basis tautan email reset sandi. |
 | `ALLOW_DEMO_MODE` | tidak | `true` untuk mengizinkan mode demo pada build produksi. |
@@ -100,7 +100,7 @@ Kedua workflow hanya berjalan bila folder `.github/` berada di akar repositori.
 
 1. Buat proyek di [supabase.com](https://supabase.com) (region Singapura disarankan).
 2. **Project Settings → API**: salin URL, `anon` key, dan `service_role` key ke `.env.local`.
-3. **Database → Connection string → Transaction pooler**: salin ke `DATABASE_URL`.
+3. **Connect → Session pooler** (port 5432): salin ke `DATABASE_URL`. Jangan memakai Transaction pooler (6543).
 4. **Authentication → Providers → Email**: aktifkan Email; matikan "Allow new users to sign up"
    (akun dibuat Admin_Sistem). Pastikan **Email OTP Expiration = 3600** detik (tautan reset 60 menit;
    token Supabase memang sekali pakai).
