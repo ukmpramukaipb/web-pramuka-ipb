@@ -328,13 +328,30 @@ Bila kunci rahasia bocor (mis. terkirim ke grup): buat kunci baru di layanan asa
 
 ## Serah terima ke organisasi
 
-Bagian ini untuk developer dan pengurus saat memindahkan kepemilikan dari akun developer ke akun organisasi. Urutan yang disarankan:
+Bagian ini untuk developer dan pengurus saat memindahkan kepemilikan dari akun developer ke akun organisasi.
+
+Susunan yang dipakai sekarang (semua milik akun Google organisasi `ukm.pramuka.ipb@gmail.com`):
+
+| Layanan | Akun organisasi | Akses developer |
+|---|---|---|
+| GitHub | Repositori **publik** `ukmpramukaipb/web-pramuka-ipb` | `bagirshahab` sebagai *collaborator* (hak tulis) |
+| Vercel | Tim **pramuka ipb** (paket Hobby), proyek `pramuka-ipb`, tersambung ke repositori di atas | Tidak ada (Hobby tidak punya anggota tim) |
+| Supabase | Organisasi milik akun organisasi | Diundang sebagai *Developer* atau *Administrator* saat database dibuat |
+| Resend | Akun organisasi | Tidak perlu |
+
+Kenapa repositori publik: di paket Hobby, Vercel hanya men-deploy commit dari repositori privat bila penulis commit adalah pemilik tim Vercel. Pada repositori publik aturan itu tidak berlaku, jadi perubahan yang dikirim developer ke cabang `main` langsung tayang. Kata sandi dan kunci tidak ada di kode; semuanya di Vercel > Settings > Environment Variables. Bila repositori dijadikan privat, developer perlu Vercel Pro (US$20 per developer per bulan).
+
+Cara kerja pembaruan: developer mengirim perubahan ke `main` di GitHub, lalu Vercel membangun dan menayangkannya sendiri dalam beberapa menit. Bila hasilnya bermasalah, pemegang akun Vercel organisasi menekan **Instant Rollback** di halaman proyek. Mengubah variabel lingkungan dan membaca log Vercel tetap harus dilakukan dengan akun Vercel organisasi.
+
+Mencabut akses developer kapan saja: GitHub > repositori > **Settings > Collaborators** > hapus namanya; Supabase > organisasi > **Team** > hapus anggota. Setelah itu ganti rahasia yang pernah ia pegang (`CRON_SECRET`, `AUTH_SECRET`, kunci Resend, kata sandi database) dan deploy ulang. Situs tetap berjalan selama proses ini.
+
+Urutan serah terima yang disarankan:
 
 1. Buat dulu akun-akun organisasi (Google, GitHub, Vercel, Supabase, Resend) dengan akun Google organisasi.
-2. Undang developer sebagai anggota (member) di akun atau tim organisasi.
+2. Undang developer sebagai collaborator di GitHub dan anggota di Supabase.
 3. Pindahkan proyek Vercel, proyek Supabase, dan repositori GitHub ke akun organisasi (langkah di bawah).
 4. Pastikan situs masih berjalan: buka Status Sistem, kirim email uji, unduh cadangan.
-5. Hapus developer dari tim organisasi bila pekerjaannya selesai, lalu ganti rahasia yang pernah ia pegang (`CRON_SECRET`, `AUTH_SECRET`, kunci Resend) dan deploy ulang.
+5. Bila developer tidak lagi membantu, cabut aksesnya seperti di atas.
 
 Memindahkan proyek Vercel:
 
