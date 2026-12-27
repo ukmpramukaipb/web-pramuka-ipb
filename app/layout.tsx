@@ -1,20 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { Plus_Jakarta_Sans } from "next/font/google";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { racanaPalette } from "@/lib/design/tokens";
 import { siteUrl } from "@/lib/env";
 
+import { jakarta } from "./fonts/jakarta";
 import "./globals.css";
-
-// Self-hosted saat build oleh next/font; font-display: swap.
-const jakarta = Plus_Jakarta_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  display: "swap",
-  variable: "--font-jakarta",
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),

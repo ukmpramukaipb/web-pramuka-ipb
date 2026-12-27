@@ -1,15 +1,13 @@
 "use client";
 
-import { Plus_Jakarta_Sans } from "next/font/google";
 import Link from "next/link";
 import { useEffect } from "react";
 
 import { ErrorState } from "@/components/patterns/ErrorState";
 import { Button } from "@/components/ui/button";
 
+import { jakarta } from "./fonts/jakarta";
 import "./globals.css";
-
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin"], weight: ["400", "600", "700"], display: "swap", variable: "--font-jakarta" });
 
 /** Galat 500 pada root layout — menggantikan seluruh dokumen, jadi wajib merender <html>. */
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
