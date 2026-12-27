@@ -1,0 +1,2 @@
+ALTER TABLE "tugas" ADD COLUMN "rapat_id" uuid;--> statement-breakpoint
+ALTER TABLE "tugas" ADD CONSTRAINT "tugas_rapat_id_rapat_id_fk" FOREIGN KEY ("rapat_id") REFERENCES "public"."rapat"("id") ON DELETE set null ON UPDATE no action;

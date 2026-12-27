@@ -1,0 +1,71 @@
+import { signToken, verifyToken } from "./signed-token";
+
+/** Sesi berakhir setelah 7 hari tanpa aktivitas (Req 1.5). */
+export const IDLE_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000;
+/** Cookie aktivitas ditulis ulang paling sering sekali per menit. */
+export const ACTIVITY_REFRESH_MS = 60 * 1000;
+
+export const ACTIVITY_COOKIE = "rp_aktif";
+export const DEMO_SESSION_COOKIE = "rp_demo";
+export const RESET_SESSION_COOKIE = "rp_reset";
+
+/** Opsi cookie sesi: httpOnly, SameSite=Lax, Secure di produksi, umur = batas idle. */
+export function sessionCookieOptions(maxAgeMs: number = IDLE_TIMEOUT_MS) {
+  return {
+    httpOnly: true,
+    sameSite: "lax" as const,
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: Math.floor(maxAgeMs / 1000),
+  };
+}
+
+/** Murni: apakah aktivitas terakhir sudah melewati batas idle. */
+export function isIdleExpired(lastActiveMs: number, nowMs: number): boolean {
+  return nowMs - lastActiveMs > IDLE_TIMEOUT_MS;
+}
+
+export function needsActivityRefresh(lastActiveMs: number, nowMs: number): boolean {
+  return nowMs - lastActiveMs >= ACTIVITY_REFRESH_MS;
+}
+
+/* ---------- Cookie aktivitas (dipakai kedua mode) ---------- */
+
+interface ActivityPayload extends Record<string, unknown> {
+  sub: string;
+  t: number;
+}
+
+export function createActivityToken(userId: string, nowMs: number, secret: string): Promise<string> {
+  return signToken({ sub: userId, t: nowMs } satisfies ActivityPayload, secret);
+}
+
+export type ActivityCheck = { status: "valid"; lastActiveMs: number } | { status: "expired" } | { status: "invalid" };
+
+/**
+ * Cookie aktivitas wajib ada, sah, milik `userId`, dan belum melewati batas idle.
+ * Cookie hilang/rusak/milik akun lain dianggap tidak sah → sesi diakhiri (gagal tertutup).
+ */
+export async function checkActivityToken(token: string | undefined, userId: string, nowMs: number, secret: string): Promise<ActivityCheck> {
+  const payload = await verifyToken<ActivityPayload>(token, secret);
+  if (!payload || payload.sub !== userId || typeof payload.t !== "number") return { status: "invalid" };
+  if (payload.t > nowMs + 60_000) return { status: "invalid" };
+  if (isIdleExpired(payload.t, nowMs)) return { status: "expired" };
+  return { status: "valid", lastActiveMs: payload.t };
+}
+
+/* ---------- Cookie sesi demo ---------- */
+
+interface DemoSessionPayload extends Record<string, unknown> {
+  demo: string;
+  iat: number;
+}
+
+export function createDemoSessionToken(demoUserId: string, nowMs: number, secret: string): Promise<string> {
+  return signToken({ demo: demoUserId, iat: nowMs } satisfies DemoSessionPayload, secret);
+}
+
+export async function readDemoSessionToken(token: string | undefined, secret: string): Promise<string | null> {
+  const payload = await verifyToken<DemoSessionPayload>(token, secret);
+  return payload && typeof payload.demo === "string" ? payload.demo : null;
+}

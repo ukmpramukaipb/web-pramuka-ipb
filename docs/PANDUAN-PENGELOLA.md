@@ -1,0 +1,364 @@
+# Panduan Pengelola Web Pramuka IPB
+
+Panduan ini untuk pengurus yang merawat Web Pramuka IPB tanpa latar belakang IT. Isinya: akun yang harus dimiliki organisasi, daftar periksa bulanan, dan langkah yang dilakukan saat ada masalah. Panduan ini juga bisa dibuka di dalam aplikasi: Portal Pengurus > Admin Sistem > Status Sistem > Panduan pengelola.
+
+Istilah yang sering muncul:
+
+- **Vercel**: tempat situs dijalankan (hosting).
+- **Supabase**: tempat data disimpan (basis data, akun login, dan berkas foto/dokumen).
+- **Resend**: layanan pengirim email.
+- **GitHub**: tempat kode situs disimpan, juga menjalankan tugas otomatis (pemicu 15 menit dan cadangan mingguan).
+- **Variabel lingkungan**: pengaturan rahasia situs yang diisi di Vercel, misalnya kunci email.
+- **Deploy**: memasang versi situs terbaru di Vercel.
+
+## Ringkasan untuk pengelola baru
+
+1. Pastikan organisasi memiliki akun-akun di bagian [Akun yang harus dimiliki organisasi](#akun-yang-harus-dimiliki-organisasi), bukan akun pribadi.
+2. Setiap bulan, jalankan [Daftar periksa bulanan](#daftar-periksa-bulanan). Butuh sekitar 15 menit.
+3. Bila ada yang aneh, buka **Status Sistem** lebih dulu. Setiap peringatan di sana menyebutkan langkahnya dan menautkan ke bagian panduan ini.
+4. Simpan panduan ini bersama catatan login akun organisasi.
+
+## Akun yang harus dimiliki organisasi
+
+Semua akun layanan harus dimiliki organisasi, bukan pribadi mahasiswa. Bila pembuat situs lulus dan akunnya pribadi, organisasi bisa kehilangan situs dan datanya.
+
+| Akun | Dipakai untuk | Siapa yang memegang |
+|---|---|---|
+| Akun Google organisasi (mis. `web.pramukaipb@gmail.com`) | Login ke semua layanan di bawah, Google Drive untuk cadangan | Ketua Dewan Racana dan Admin Sistem |
+| GitHub (akun atau organization milik akun Google di atas) | Menyimpan kode, menjalankan pemicu 15 menit dan cadangan mingguan | Admin Sistem, developer sebagai anggota |
+| Vercel | Menjalankan situs, mengatur domain dan variabel lingkungan | Admin Sistem |
+| Supabase | Basis data, akun login anggota, penyimpanan berkas | Admin Sistem |
+| Resend | Mengirim email undangan, pengingat, dan notifikasi | Admin Sistem |
+| cron-job.org (pilihan) | Pemicu 15 menit tanpa GitHub | Admin Sistem |
+| Pengelola domain (bila memakai domain sendiri) | Mengarahkan alamat situs ke Vercel | Sesuai pemilik domain |
+
+Aturan sederhana:
+
+1. Daftarkan semua layanan dengan akun Google organisasi (tombol "Continue with Google" atau email organisasi).
+2. Aktifkan verifikasi dua langkah di akun Google organisasi. Simpan kode cadangan (backup codes) di tempat aman.
+3. Paling sedikit dua orang pengurus tahu cara masuk ke akun Google organisasi.
+4. Simpan kata sandi di pengelola kata sandi bersama (mis. Bitwarden) atau amplop tersegel di sekretariat. Jangan di grup WhatsApp.
+5. Developer cukup diundang sebagai anggota (member) di GitHub, Vercel, dan Supabase. Hapus aksesnya saat pekerjaannya selesai.
+
+## Layanan yang dipakai dan batas gratisnya
+
+Angka di bawah adalah batas paket gratis saat panduan ini ditulis. Periksa ulang di halaman harga masing-masing layanan bila ragu.
+
+| Layanan | Fungsi | Batas paket gratis yang penting |
+|---|---|---|
+| Vercel Hobby | Menjalankan situs | Cron hanya sekali sehari. Unggahan per kiriman maksimal 4,5 MB. Instant Rollback hanya ke deploy produksi sebelumnya. Paket Hobby ditujukan untuk penggunaan non-komersial. |
+| Supabase Free | Data, login, berkas | Basis data 500 MB, Storage 1 GB, lalu lintas keluar 5 GB per bulan. Proyek dijeda setelah 1 minggu tanpa aktivitas. Tidak ada cadangan otomatis. Email login bawaan hanya untuk anggota tim proyek dan sekitar 2 email per jam. |
+| Resend Free | Email | 100 email per hari dan 3.000 per bulan. Domain pengirim harus diverifikasi. |
+| GitHub Free | Kode dan tugas otomatis | Repositori publik: menit Actions tidak dihitung. Repositori privat: 2.000 menit per bulan dan 500 MB penyimpanan artifact. Artifact disimpan paling lama 90 hari. Jadwal di repositori publik dimatikan otomatis setelah 60 hari tanpa aktivitas. |
+| cron-job.org | Pemicu 15 menit | Gratis. Setiap panggilan diputus setelah 30 detik. |
+
+Bila data dan foto bertambah banyak, opsi tanpa koding adalah naik ke Supabase Pro (sekitar USD 25 per bulan): proyek tidak pernah dijeda dan ada cadangan harian.
+
+## Daftar periksa bulanan
+
+Lakukan setiap awal bulan. Catat tanggalnya di buku kegiatan Admin.
+
+1. Masuk ke situs sebagai Admin Sistem, buka **Portal Pengurus > Admin Sistem > Status Sistem**.
+2. Baca kalimat besar di bagian atas. Bila tertulis "Semua berjalan baik", lanjut ke langkah 4.
+3. Untuk setiap baris kuning atau merah, ikuti "Yang perlu dilakukan" dan tautan "Baca langkahnya di panduan".
+4. Tekan **Kirim email uji ke saya** di kartu Email. Pastikan email sampai (periksa juga folder Spam).
+5. Buka **Admin Sistem > Cadangan Data**, tekan **Unduh cadangan lengkap**, lalu simpan ZIP di Google Drive organisasi (lihat [Mengunduh cadangan data](#mengunduh-cadangan-data)).
+6. Buka GitHub > repositori > tab **Actions**. Pastikan "Cadangan basis data mingguan" terakhir berwarna hijau dan "Pemicu 15 menit" masih berjalan.
+7. Buka Supabase > proyek > **Settings > Usage** (atau Billing > Usage). Pastikan Database dan Storage belum mendekati batas.
+8. Buka Resend > **Emails**. Lihat apakah banyak email berstatus Bounced (alamat salah) atau kuota hampir habis.
+9. Setiap semester: buka satu cadangan lama untuk memastikan berkasnya bisa dibuka (ZIP dari aplikasi bisa dibuka biasa; arsip mingguan dibuka dengan 7-Zip dan kata sandi BACKUP_PASSPHRASE).
+
+## Membaca halaman Status Sistem
+
+Status Sistem ada di **Portal Pengurus > Admin Sistem > Status Sistem** dan hanya bisa dibuka Admin Sistem. Setiap baris punya lampu:
+
+- **Hijau (Baik)**: tidak perlu tindakan.
+- **Kuning (Perlu perhatian)**: belum rusak, tetapi perlu ditangani dalam minggu ini.
+- **Merah (Bermasalah)**: tangani hari ini.
+- **Abu-abu (Keterangan)**: informasi saja, biasanya karena situs masih mode demo.
+
+Arti setiap baris:
+
+| Baris | Yang diperiksa |
+|---|---|
+| Mode situs | Mode demo (data contoh, hilang saat server dimulai ulang) atau mode sungguhan (data di Supabase). |
+| Basis data | Apakah Supabase menjawab, dan berapa lama. |
+| Penyimpanan berkas | Perkiraan pemakaian Storage per bucket dibanding batas 1 GB. |
+| Jeda Supabase Free | Apakah proyek terancam dijeda karena sepi. |
+| Email | Apakah kunci Resend dan alamat pengirim sudah diisi dengan benar, plus tombol email uji. |
+| Antrean email | Email yang gagal atau tertahan, dengan tombol "Coba kirim ulang". |
+| Tugas harian 06.00 WIB | Kapan tugas harian terakhir berjalan (tagihan iuran, skor keaktifan, pengingat). Merah bila lebih dari 26 jam. |
+| Pemicu 15 menit | Kapan pemicu luar terakhir memanggil situs. Merah bila lebih dari 1 jam setelah pernah dipasang. |
+| Cadangan data | Kapan cadangan terakhir diunduh. Kuning bila lebih dari 30 hari. |
+| Versi aplikasi | Versi kode yang sedang berjalan. Sebutkan ini saat melapor ke developer. |
+
+Email yang berstatus **"Tidak dikirim: email belum diatur"** berarti saat itu kunci Resend kosong. Email tersebut memang tidak pernah keluar. Notifikasi di dalam aplikasi (ikon lonceng) tetap terkirim.
+
+## Mengunduh cadangan data
+
+Cadangan dari aplikasi berisi semua tabel dalam bentuk yang bisa dibuka di Excel.
+
+1. Masuk sebagai Admin Sistem, buka **Portal Pengurus > Admin Sistem > Cadangan Data**.
+2. Tekan **Unduh cadangan lengkap**. Tunggu beberapa detik sampai berkas `cadangan-pramuka-ipb-TANGGAL.zip` tersimpan.
+3. Buka Google Drive organisasi, masuk folder **Cadangan Web** (buat bila belum ada).
+4. Unggah ZIP tanpa mengganti namanya. Simpan paling sedikit 3 cadangan terakhir.
+5. Hapus ZIP dari laptop atau ponsel pribadi setelah terunggah. ZIP berisi data pribadi anggota.
+
+Isi ZIP:
+
+- `csv/`: satu berkas per tabel, bisa dibuka langsung di Excel atau Google Sheets.
+- `json/`: data yang sama persis, dipakai developer untuk memulihkan.
+- `berkas-storage.csv`: daftar foto dan dokumen beserta lokasinya. Berkasnya sendiri tidak ikut.
+- `README.txt`: penjelasan singkat isi ZIP.
+
+Yang tidak ikut: kata sandi akun (dikelola Supabase dan tidak pernah tersimpan di tabel aplikasi), kode presensi, dan kunci rahasia. Untuk menyimpan foto dan dokumen juga, buka Supabase > **Storage**, pilih bucket (`bukti`, `dokumen`, `desain`, `publik`), pilih berkas, lalu **Download**.
+
+Waktu di dalam CSV memakai format UTC (contoh `2026-12-27T01:00:00.000Z`). Tambahkan 7 jam untuk WIB.
+
+## Cadangan otomatis mingguan
+
+Selain unduhan bulanan, GitHub Actions membuat salinan basis data lengkap (pg_dump) setiap Minggu pukul 02.00 WIB dan menyimpannya 90 hari. Berkasnya dikunci kata sandi karena berisi data pribadi. Workflow ada di `.github/workflows/backup.yml`.
+
+Pengaturan sekali saja:
+
+1. Di Supabase, buka proyek > tombol **Connect** > pilih **Session pooler**. Salin connection string (port 5432) dan ganti `[YOUR-PASSWORD]` dengan kata sandi basis data.
+2. Di GitHub, buka repositori > **Settings > Secrets and variables > Actions > New repository secret**.
+3. Buat secret `DATABASE_URL` berisi connection string dari langkah 1.
+4. Buat secret `BACKUP_PASSPHRASE` berisi kata sandi baru minimal 12 karakter. Simpan kata sandi ini di pengelola kata sandi organisasi. Tanpa kata sandi ini cadangan tidak bisa dibuka.
+5. Buka tab **Actions** > **Cadangan basis data mingguan** > **Run workflow** untuk mencoba sekarang. Tunggu sampai berwarna hijau.
+
+Mengambil cadangan:
+
+1. GitHub > tab **Actions** > **Cadangan basis data mingguan** > pilih jalannya yang hijau.
+2. Di bagian **Artifacts**, unduh `cadangan-db-TANGGAL`. Hasilnya ZIP berisi berkas `.7z`.
+3. Buka berkas `.7z` dengan 7-Zip (Windows) atau Keka (Mac), lalu masukkan BACKUP_PASSPHRASE.
+
+Pemulihan dilakukan developer dengan `pg_restore` (pg_dump versi 17). Ringkasnya: buat proyek Supabase baru, pulihkan akun dari `auth-TANGGAL.dump` lebih dulu, lalu skema dan data aplikasi dari `public-TANGGAL.dump`. Perhatikan trigger migrasi 0001 yang membuat baris `app_user` otomatis dari `auth.users`, agar baris tidak dobel. Selalu uji di proyek percobaan lebih dulu, jangan langsung di proyek utama.
+
+Catatan: GitHub hanya menjalankan workflow yang ada di folder `.github/workflows` pada akar repositori. Bila kode situs berada di subfolder repositori lain, pindahkan folder `.github` ke akar repositori itu.
+
+## Pemicu 15 menit untuk pengingat dan email
+
+Vercel paket Hobby hanya menjalankan tugas terjadwal sekali sehari (06.00 WIB). Tanpa pemicu tambahan, pengingat "1 jam sebelum rapat" dan email baru diproses keesokan paginya. Pemicu 15 menit memanggil alamat `/api/cron/tick` dari luar. Pemanggilan ini aman diulang: email dan pengingat tidak terkirim dua kali. Pemicu ini juga menjaga Supabase Free tetap aktif.
+
+Yang dibutuhkan dari Vercel: nilai `CRON_SECRET` (Vercel > proyek > **Settings > Environment Variables**). Bila belum ada, buat teks acak minimal 32 karakter, simpan sebagai `CRON_SECRET`, lalu deploy ulang (lihat [Memperbarui situs dengan aman](#memperbarui-situs-dengan-aman)).
+
+Pilih satu cara saja. Untuk repositori GitHub privat, pakai Pilihan A agar kuota menit GitHub tidak habis.
+
+### Pilihan A cron-job.org tanpa kode
+
+1. Buka https://cron-job.org, daftar dengan email organisasi, lalu masuk.
+2. Tekan **Create cronjob**.
+3. Title: `Pramuka IPB tick`.
+4. URL: alamat situs ditambah `/api/cron/tick`, misalnya `https://pramuka-ipb.vercel.app/api/cron/tick`.
+5. Execution schedule: pilih **Every 15 minutes**.
+6. Buka tab **Advanced**. Di bagian **Headers**, tambahkan header dengan Key `Authorization` dan Value `Bearer ` diikuti nilai CRON_SECRET (ada satu spasi setelah kata Bearer).
+7. Request method: **POST** (GET juga diterima).
+8. Aktifkan notifikasi kegagalan ke email organisasi bila tersedia, lalu tekan **Create** atau **Save**.
+9. Tekan **Test run**. Hasil yang benar: HTTP 200. HTTP 401 berarti nilai CRON_SECRET salah ketik.
+10. Setelah 15 menit, buka Status Sistem. Baris "Pemicu 15 menit" harus hijau dengan keterangan "cron-job.org".
+
+### Pilihan B GitHub Actions
+
+Workflow sudah ada di `.github/workflows/cron.yml`.
+
+1. GitHub > repositori > **Settings > Secrets and variables > Actions > New repository secret**.
+2. Buat secret `SITE_URL` berisi alamat situs, misalnya `https://pramuka-ipb.vercel.app` (tanpa garis miring di akhir).
+3. Buat secret `CRON_SECRET` berisi nilai yang sama persis dengan di Vercel.
+4. Buka tab **Actions**. Bila diminta, tekan **I understand my workflows, go ahead and enable them**.
+5. Pilih **Pemicu 15 menit** > **Run workflow** untuk mencoba. Hasilnya harus hijau.
+6. Repositori publik: GitHub mematikan jadwal setelah 60 hari tanpa aktivitas di repositori. Bila Status Sistem menunjukkan pemicu berhenti, buka tab Actions > Pemicu 15 menit > **Enable workflow**.
+
+## Bila terjadi masalah
+
+### Situs tidak bisa dibuka
+
+1. Coba buka dari jaringan lain (mis. data seluler) untuk memastikan bukan masalah Wi-Fi.
+2. Buka https://www.vercel-status.com dan https://status.supabase.com. Bila ada gangguan di sana, tunggu sampai pulih.
+3. Bila halaman depan terbuka tetapi login atau halaman berisi data gagal, kemungkinan Supabase dijeda. Lihat [Proyek Supabase dijeda](#proyek-supabase-dijeda).
+4. Buka Vercel > proyek > **Deployments**. Bila deploy teratas berstatus **Error** atau situs rusak setelah deploy terbaru, lakukan Instant Rollback (lihat [Memperbarui situs dengan aman](#memperbarui-situs-dengan-aman)).
+5. Bila memakai domain sendiri, buka Vercel > **Settings > Domains**. Tanda merah "Invalid Configuration" berarti pengaturan DNS berubah atau domain kedaluwarsa. Hubungi pengelola domain.
+6. Bila semua langkah di atas tidak membantu, catat jam kejadian dan Versi aplikasi dari Status Sistem, lalu hubungi developer.
+
+### Proyek Supabase dijeda
+
+Supabase Free menjeda proyek setelah 1 minggu tanpa aktivitas, misalnya saat libur semester. Saat dijeda, login dan semua data tidak bisa dibuka.
+
+1. Masuk ke https://supabase.com/dashboard dengan akun organisasi.
+2. Pilih proyek. Bila berstatus **Paused**, tekan **Restore project**.
+3. Tunggu sampai status kembali aktif. Bisa beberapa menit.
+4. Buka situs dan Status Sistem. Baris "Basis data" harus hijau.
+5. Pulihkan secepatnya. Supabase hanya memberi waktu terbatas untuk memulihkan proyek yang dijeda (dokumentasi Supabase saat ini menyebut 1 tahun; aturan lama 90 hari).
+6. Agar tidak terulang, pasang [Pemicu 15 menit](#pemicu-15-menit-untuk-pengingat-dan-email). Pemicu ini menyentuh basis data setiap 15 menit.
+
+### Email tidak sampai
+
+1. Buka Status Sistem, lihat kartu **Email**.
+2. "Belum diatur": isi `RESEND_API_KEY` di Vercel (dari Resend > **API Keys** > Create API Key, izin Sending access), lalu deploy ulang.
+3. "Pengirim bawaan" atau email ditolak: di Resend > **Domains**, tambahkan domain organisasi, pasang catatan DNS yang diminta, tunggu status **Verified**. Lalu isi `EMAIL_FROM` di Vercel, contoh `Pramuka IPB <notifikasi@domain-anda.id>`, dan deploy ulang.
+4. Tekan **Kirim email uji ke saya**. Periksa kotak masuk dan folder Spam.
+5. Bila email uji sampai tetapi anggota tidak menerima email, buka Resend > **Emails** dan cari alamat anggota. Status **Bounced** berarti alamat salah; perbaiki email di data anggota.
+6. Email yang gagal tampil di kartu **Antrean email**. Setelah penyebabnya diperbaiki, tekan **Coba kirim ulang**.
+7. Undangan akun dan email lupa sandi dikirim oleh Supabase, bukan Resend. Agar email itu sampai ke semua anggota, pasang SMTP Resend di Supabase > **Authentication > Emails > SMTP Settings**: host `smtp.resend.com`, port `465`, username `resend`, password = API key Resend, alamat pengirim sama dengan EMAIL_FROM.
+8. Batas Resend Free 100 email per hari. Bila terlewati, email baru gagal sampai besok.
+
+### Penyimpanan berkas penuh
+
+Storage Supabase Free 1 GB. Foto dari kamera ponsel bisa 2 sampai 8 MB per foto.
+
+1. Lihat kartu **Penyimpanan berkas** di Status Sistem untuk mengetahui bucket mana yang paling besar.
+2. Hapus berita atau album lama yang tidak diperlukan lewat menu Huminfo > Konten Publik. Catatan: menghapus berita belum tentu menghapus berkas fotonya dari Storage.
+3. Untuk membersihkan berkas langsung, buka Supabase > **Storage** > pilih bucket. Sebelum menghapus, pastikan berkas tidak lagi dirujuk (cek `berkas-storage.csv` di cadangan terbaru). Bila ragu, minta bantuan developer.
+4. Unduh cadangan lebih dulu sebelum menghapus apa pun.
+5. Bila pemakaian terus naik, pertimbangkan Supabase Pro.
+
+### Admin lupa kata sandi
+
+1. Buka halaman masuk situs, tekan **Lupa sandi**, masukkan email Admin.
+2. Bila email tidak datang dalam 10 menit (periksa Spam), pemilik akun organisasi masuk ke Supabase > **Authentication > Users**, cari email Admin, buka menu titik tiga, pilih **Send password recovery**.
+3. Bila email tetap tidak datang, kemungkinan SMTP belum dipasang. Ikuti langkah 7 di [Email tidak sampai](#email-tidak-sampai), lalu ulangi langkah 2.
+4. Bila ada Admin lain yang masih bisa masuk, ia juga bisa memberi Peran Admin ke akun pengurus lain (lihat bagian berikut).
+
+### Mengganti Admin Sistem
+
+Saat pergantian kepengurusan, Admin lama menyerahkan perannya kepada Admin baru.
+
+1. Admin lama masuk, buka **Admin Sistem > Pengguna & Peran**.
+2. Bila Admin baru belum punya akun, tekan **Tambah pengguna**, isi nama dan email, lalu **Buat akun**.
+3. Cari Admin baru di tabel, tekan **Beri Peran**, pilih **Admin Sistem**.
+4. Admin baru masuk dan memastikan menu Admin Sistem terlihat.
+5. Admin baru mencabut Peran Admin Sistem milik Admin lama di **Pengguna & Peran**. (Admin tidak bisa mencabut perannya sendiri, jadi langkah ini dilakukan Admin baru.)
+6. Serahkan juga akses akun organisasi (Google, GitHub, Vercel, Supabase, Resend) dan ganti kata sandinya.
+
+Bila tidak ada satu pun Admin yang bisa masuk, pemilik akun Supabase dapat memberi Peran Admin lewat Supabase > **SQL Editor**. Ganti alamat email lalu jalankan:
+
+```
+insert into peran_assignment (user_id, role)
+select id, 'Admin_Sistem' from app_user where lower(email) = lower('email-admin-baru@contoh.id');
+```
+
+Akun dengan email tersebut harus sudah ada (pernah dibuat di aplikasi atau di Supabase > Authentication > Users > Add user).
+
+### Tugas terjadwal tidak berjalan
+
+1. Buka Status Sistem, lihat baris **Tugas harian 06.00 WIB** dan **Pemicu 15 menit**.
+2. "CRON_SECRET belum diisi": isi `CRON_SECRET` di Vercel (teks acak minimal 32 karakter), lalu deploy ulang.
+3. Tugas harian terlambat: buka Vercel > proyek > **Settings > Cron Jobs**. Pastikan `/api/cron/harian` terdaftar dan aktif. Tekan **Run** untuk menjalankan sekarang, lalu periksa Status Sistem.
+4. Pemicu 15 menit berhenti: periksa cron-job.org (apakah job dinonaktifkan atau gagal) atau GitHub > Actions > Pemicu 15 menit (apakah dinonaktifkan atau merah).
+5. Pesan 401 di cron-job.org atau GitHub berarti CRON_SECRET di sana berbeda dengan di Vercel. Samakan nilainya.
+6. "Sebagian gagal" sekali saja biasanya tidak apa-apa. Bila terulang dua hari, catat pesan galatnya dan hubungi developer.
+
+### Situs masih mode demo
+
+Mode demo dipakai untuk mencoba aplikasi. Di mode ini akun demo dan kata sandinya terlihat di halaman masuk, siapa pun bisa masuk sebagai Admin, dan data hilang setiap kali server dimulai ulang. Situs demo ditandai spanduk "Situs demonstrasi" dan tidak diindeks mesin pencari.
+
+Jangan memakai situs mode demo untuk data anggota sungguhan. Untuk beralih ke mode sungguhan, developer perlu:
+
+1. Membuat proyek Supabase milik organisasi dan menjalankan migrasi basis data.
+2. Mengisi variabel lingkungan Supabase, `DATABASE_URL`, `AUTH_SECRET`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET`, `RESEND_API_KEY`, dan `EMAIL_FROM` di Vercel (lihat [Variabel lingkungan](#variabel-lingkungan)).
+3. Menghapus `ALLOW_DEMO_MODE` dari Vercel, lalu deploy ulang.
+4. Membuat akun Admin Sistem pertama.
+
+Setelah itu, baris "Mode situs" di Status Sistem berwarna hijau "Sungguhan".
+
+## Memakai domain sendiri
+
+Contoh: memakai `pramuka.ipb.ac.id` alih-alih `pramuka-ipb.vercel.app`.
+
+1. Vercel > proyek > **Settings > Domains** > **Add**, ketik domain, lalu simpan.
+2. Vercel menampilkan catatan DNS yang harus dipasang (biasanya CNAME untuk subdomain). Kirim catatan itu ke pengelola domain (untuk domain kampus, unit IT kampus) dan minta dipasang persis.
+3. Tunggu sampai Vercel menandai domain **Valid Configuration**. Bisa beberapa menit sampai 1 hari.
+4. Ubah variabel `NEXT_PUBLIC_SITE_URL` di Vercel menjadi alamat baru (mis. `https://pramuka.ipb.ac.id`), lalu deploy ulang. Tanpa langkah ini, tautan di email masih menunjuk alamat lama.
+5. Supabase > **Authentication > URL Configuration**: ganti **Site URL** dengan alamat baru dan tambahkan Redirect URL `https://alamat-baru/auth/konfirmasi`.
+6. Ganti alamat di pemicu 15 menit: secret `SITE_URL` di GitHub atau URL job di cron-job.org.
+7. Bila alamat pengirim email juga pindah domain, verifikasi domain baru di Resend dan ubah `EMAIL_FROM`.
+
+## Memperbarui situs dengan aman
+
+Perubahan kode dibuat developer dan dikirim ke GitHub. Vercel membangun dan memasangnya otomatis. Pengelola biasanya hanya perlu dua hal berikut.
+
+Deploy ulang (wajib setelah mengubah variabel lingkungan, karena perubahan hanya berlaku untuk deploy baru):
+
+1. Vercel > proyek > **Deployments**.
+2. Pada baris teratas yang berlabel **Production** dan **Current**, tekan menu titik tiga > **Redeploy**.
+3. Tunggu sampai status **Ready**, lalu buka Status Sistem untuk memastikan semuanya hijau.
+
+Membatalkan versi yang rusak (Instant Rollback):
+
+1. Vercel > proyek > halaman **Overview**, di kotak Production Deployment tekan **Instant Rollback**. Atau Deployments > deploy sebelumnya > menu titik tiga > **Instant Rollback**.
+2. Pilih deploy sebelumnya yang dulu berjalan baik, lalu konfirmasi. Situs kembali ke versi itu dalam hitungan detik, tanpa membangun ulang.
+3. Paket Hobby hanya bisa kembali ke deploy produksi sebelumnya (satu langkah ke belakang).
+4. Setelah rollback, deploy baru tidak otomatis tayang sampai developer memperbaikinya dan mempromosikan versi baru. Beri tahu developer apa yang rusak dan jam kejadiannya.
+
+Hal yang tetap butuh developer: perubahan struktur basis data (migrasi), pembaruan keamanan pustaka, dan fitur baru. Jangan mengubah kode langsung di GitHub tanpa developer.
+
+## Variabel lingkungan
+
+Variabel lingkungan ada di Vercel > proyek > **Settings > Environment Variables**. Nilai bertanda **Rahasia** tidak boleh dibagikan, ditulis di grup, atau dimasukkan ke kode. Setelah mengubah nilai apa pun, lakukan deploy ulang.
+
+| Nama | Arti | Rahasia? | Diambil dari |
+|---|---|---|---|
+| `NEXT_PUBLIC_SUPABASE_URL` | Alamat proyek Supabase untuk peramban | Tidak | Supabase > Project Settings > API |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Kunci publik Supabase untuk peramban | Tidak (publik) | Supabase > Project Settings > API |
+| `SUPABASE_URL` | Alamat proyek Supabase untuk server | Tidak | Sama dengan di atas |
+| `SUPABASE_ANON_KEY` | Kunci publik Supabase untuk server | Tidak (publik) | Sama dengan di atas |
+| `SUPABASE_SERVICE_ROLE_KEY` | Kunci penuh Supabase (bisa membaca semua data) | **Rahasia** | Supabase > Project Settings > API |
+| `DATABASE_URL` | Alamat dan kata sandi basis data (Transaction pooler, port 6543) | **Rahasia** | Supabase > Connect > Transaction pooler |
+| `AUTH_SECRET` | Kunci penanda sesi login, minimal 32 karakter acak | **Rahasia** | Dibuat sendiri |
+| `PRESENSI_HMAC_SECRET` | Kunci kode presensi QR | **Rahasia** | Dibuat sendiri |
+| `CRON_SECRET` | Kata kunci untuk tugas terjadwal dan pemicu 15 menit | **Rahasia** | Dibuat sendiri, sama dengan di GitHub atau cron-job.org |
+| `RESEND_API_KEY` | Kunci pengiriman email | **Rahasia** | Resend > API Keys |
+| `EMAIL_FROM` | Alamat pengirim email, mis. `Pramuka IPB <notifikasi@domain-anda.id>` | Tidak | Domain yang Verified di Resend |
+| `NEXT_PUBLIC_SITE_URL` | Alamat situs, dipakai di tautan email | Tidak | Alamat situs |
+| `ALLOW_DEMO_MODE` | `true` = izinkan mode demo. Kosongkan untuk situs sungguhan | Tidak | Hapus saat mode sungguhan |
+| `SEED_DEMO_USERS` | Membuat akun demo saat pengisian awal. Hanya untuk percobaan | Tidak | Biarkan kosong |
+
+Secret di GitHub (Settings > Secrets and variables > Actions):
+
+| Nama | Arti | Rahasia? |
+|---|---|---|
+| `SITE_URL` | Alamat situs untuk pemicu 15 menit | Tidak |
+| `CRON_SECRET` | Sama dengan `CRON_SECRET` di Vercel | **Rahasia** |
+| `DATABASE_URL` | Connection string Session pooler (port 5432) untuk cadangan mingguan | **Rahasia** |
+| `BACKUP_PASSPHRASE` | Kata sandi pengunci arsip cadangan mingguan | **Rahasia** |
+
+Membuat teks acak untuk nilai "Dibuat sendiri": pakai pengelola kata sandi (fitur generate password, 40 karakter, huruf dan angka). Jangan memakai kata yang mudah ditebak.
+
+Bila kunci rahasia bocor (mis. terkirim ke grup): buat kunci baru di layanan asalnya, ganti nilainya di Vercel (dan GitHub bila ada), lalu deploy ulang. Untuk `SUPABASE_SERVICE_ROLE_KEY` dan kata sandi basis data, minta bantuan developer.
+
+## Serah terima ke organisasi
+
+Bagian ini untuk developer dan pengurus saat memindahkan kepemilikan dari akun developer ke akun organisasi. Urutan yang disarankan:
+
+1. Buat dulu akun-akun organisasi (Google, GitHub, Vercel, Supabase, Resend) dengan akun Google organisasi.
+2. Undang developer sebagai anggota (member) di akun atau tim organisasi.
+3. Pindahkan proyek Vercel, proyek Supabase, dan repositori GitHub ke akun organisasi (langkah di bawah).
+4. Pastikan situs masih berjalan: buka Status Sistem, kirim email uji, unduh cadangan.
+5. Hapus developer dari tim organisasi bila pekerjaannya selesai, lalu ganti rahasia yang pernah ia pegang (`CRON_SECRET`, `AUTH_SECRET`, kunci Resend) dan deploy ulang.
+
+Memindahkan proyek Vercel:
+
+1. Di proyek Vercel lama, buka **Project Settings > General > Transfer Project**.
+2. Bila tim tujuan milik akun yang sama: Anda harus Owner tim asal dan anggota tim tujuan. Pilih tim tujuan lalu konfirmasi.
+3. Bila tim tujuan milik akun lain: buat permintaan transfer. Vercel memberi kode yang berlaku 24 jam. Pemilik tim tujuan membuka tautan klaim `https://vercel.com/claim-deployment?code=...` lalu memilih tim penerima.
+4. Yang ikut pindah: variabel lingkungan, domain, cron jobs, dan sambungan Git. Integrasi (integrations) tidak ikut dan harus dipasang ulang.
+
+Memindahkan proyek Supabase:
+
+1. Di proyek Supabase, buka **Project Settings > General > Transfer project**.
+2. Syaratnya: Anda Owner di organisasi asal dan anggota organisasi tujuan dengan akun yang sama.
+3. Data, alamat (URL), dan kunci API tetap sama, jadi variabel lingkungan di Vercel tidak perlu diganti.
+4. Sambungan GitHub di Supabase (bila ada) menghalangi transfer. Putuskan dulu sambungannya.
+5. Bila organisasi tujuan berpaket Free, add-on berbayar di proyek akan dilepas.
+
+Memindahkan repositori GitHub:
+
+1. Repositori > **Settings > General > Danger Zone > Transfer ownership**, pilih akun atau organization milik organisasi.
+2. Setelah pindah, periksa Vercel > proyek > **Settings > Git** masih tersambung ke repositori yang benar.
+3. Isi ulang secret Actions bila hilang (lihat [Variabel lingkungan](#variabel-lingkungan)) dan aktifkan workflow di tab Actions.
+
+## Catatan untuk developer
+
+- Status job tersimpan di tabel `pengaturan_sistem` kunci `status_sistem` (tanpa migrasi). Pemicu luar memanggil `POST /api/cron/tick` dengan `Authorization: Bearer <CRON_SECRET>`; entri outbox diklaim dengan `FOR UPDATE SKIP LOCKED` sehingga aman tumpang tindih.
+- Cadangan aplikasi dibuat `lib/services/sistem/cadangan.ts` dari seluruh tabel di `lib/db/schema` (tabel baru otomatis ikut). Kolom bernama seperti kata sandi, token, nonce, hash, atau kunci API dibuang.
+- Panduan ini dibaca aplikasi dari `docs/PANDUAN-PENGELOLA.md`. Bila judul bagian diubah, perbarui juga jangkar di `lib/services/sistem/types.ts` (`PANDUAN`).

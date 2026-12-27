@@ -1,0 +1,425 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Token_Warna_Racana — satu-satunya sumber warna proyek.
+ * Lapisan 1 (primitif): skala anggrek, kencana, kirana, tunas, tirta, daun, abu, gudep.
+ * Lapisan 2 (semantik): variabel :root di bawah (primary, accent, success, ...).
+ * Komponen hanya boleh memakai utilitas Tailwind dari token ini, tidak boleh hex langsung.
+ * Sumber: requirements.md Lampiran C, design.md "Sistem desain".
+ */
+@theme {
+  /* Matikan palet bawaan Tailwind agar hanya token Racana yang tersedia. */
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  /* Anggrek ? warna utama. Magenta-plum lingkaran dalam logo Pramuka IPB (#B04B87 = anggrek-600). */
+  --color-anggrek-50: #f9f2f7;
+  --color-anggrek-100: #f2e2ec;
+  --color-anggrek-200: #e6c5d9;
+  --color-anggrek-300: #d8a5c3;
+  --color-anggrek-400: #c67da9;
+  --color-anggrek-500: #b96195;
+  --color-anggrek-600: #b04b87;
+  --color-anggrek-700: #8d3c6c;
+  --color-anggrek-800: #6a2d51;
+  --color-anggrek-900: #461e36;
+
+  /* Kencana ? aksen. Emas roda gigi logo Pramuka IPB (#F9BE12 = kencana-500). Teks di atasnya WAJIB gelap. */
+  --color-kencana-50: #fef9e7;
+  --color-kencana-100: #fef2d0;
+  --color-kencana-200: #fde5a0;
+  --color-kencana-300: #fbd871;
+  --color-kencana-400: #faca3d;
+  --color-kencana-500: #f9be12;
+  --color-kencana-600: #d4a20f;
+  --color-kencana-700: #89690a;
+  --color-kencana-800: #644c07;
+  --color-kencana-900: #3e3005;
+
+  /* Kirana ? sekunder. Plum tua turunan magenta logo, untuk tombol sekunder dan penanda. */
+  --color-kirana-50: #f3eef2;
+  --color-kirana-100: #e5d9e1;
+  --color-kirana-200: #cbb4c4;
+  --color-kirana-300: #b18ea6;
+  --color-kirana-400: #976988;
+  --color-kirana-500: #824b71;
+  --color-kirana-600: #773b64;
+  --color-kirana-700: #6e2e5a;
+  --color-kirana-800: #532344;
+  --color-kirana-900: #3d1932;
+
+  /* Sorot ? kuning terang tunas kelapa/bintang pada logo (#FFF000). Hanya dekoratif, bukan teks. */
+  --color-sorot: #fff000;
+
+  /* C.6 Merah Tunas — Danger dan garis identitas.
+     50/600/700 dari Lampiran C; anak tangga lain diinterpolasi (hanya grafik/ilustrasi). */
+  --color-tunas-50: #fdeeee;
+  --color-tunas-100: #fad4d6;
+  --color-tunas-200: #f4a9ae;
+  --color-tunas-300: #ec7a83;
+  --color-tunas-400: #e14857;
+  --color-tunas-500: #d42539;
+  --color-tunas-600: #c8102e;
+  --color-tunas-700: #b3121f;
+  --color-tunas-800: #8c0f19;
+  --color-tunas-900: #5e0a11;
+
+  /* C.6 Biru Tirta — Info dan Transparansi Keuangan.
+     50/600/700 dari Lampiran C; anak tangga lain diinterpolasi. */
+  --color-tirta-50: #eaf4fb;
+  --color-tirta-100: #cce4f4;
+  --color-tirta-200: #9dcaea;
+  --color-tirta-300: #66abdc;
+  --color-tirta-400: #3a8fcb;
+  --color-tirta-500: #247dbb;
+  --color-tirta-600: #1c6fa8;
+  --color-tirta-700: #165a89;
+  --color-tirta-800: #11466b;
+  --color-tirta-900: #0b2f48;
+
+  /* C.6 Hijau Daun — Success (dua tangkai daun dasa darma).
+     50/600/700 dari Lampiran C; anak tangga lain diinterpolasi. */
+  --color-daun-50: #f0f7ea;
+  --color-daun-100: #daeccb;
+  --color-daun-200: #b6d99a;
+  --color-daun-300: #8dc164;
+  --color-daun-400: #67a73b;
+  --color-daun-500: #4c9128;
+  --color-daun-600: #3a7d1f;
+  --color-daun-700: #2e6418;
+  --color-daun-800: #234c12;
+  --color-daun-900: #17320c;
+
+  /* C.5 Abu Buku + Hitam Gudep — netral.
+     400/800/900 diinterpolasi; sisanya dari Lampiran C. */
+  --color-abu-50: #f7f7f6;
+  --color-abu-100: #ededeb;
+  --color-abu-200: #dadad7;
+  --color-abu-300: #bdbdb8;
+  --color-abu-400: #9a9a93;
+  --color-abu-500: #77776f;
+  --color-abu-600: #5e5e57;
+  --color-abu-700: #474742;
+  --color-abu-800: #33332f;
+  --color-abu-900: #22221f;
+  --color-gudep-950: #141414;
+
+  /* Tipografi — rasio 1,25 dari 14px: caption 11 · body 14 · h4 16 · h3 18 · h2 22 · h1 28 · display 44.
+     Dipetakan ke nama bawaan Tailwind agar dikenali cn()/tailwind-merge. */
+  --text-xs: 0.6875rem; /* 11px caption */
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem; /* 14px body */
+  --text-sm--line-height: 1.375rem;
+  --text-base: 1rem; /* 16px h4 */
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem; /* 18px h3 */
+  --text-lg--line-height: 1.625rem;
+  --text-xl: 1.375rem; /* 22px h2 */
+  --text-xl--line-height: 1.875rem;
+  --text-2xl: 1.75rem; /* 28px h1 */
+  --text-2xl--line-height: 2.25rem;
+  --text-2xl--letter-spacing: -0.01em;
+  --text-4xl: 2.75rem; /* 44px display */
+  --text-4xl--line-height: 3.25rem;
+  --text-4xl--letter-spacing: -0.02em;
+
+  /* Radius berskala: input/tombol 6 · kartu 10 · modal 14 */
+  --radius-input: 6px;
+  --radius-card: 10px;
+  --radius-modal: 14px;
+
+  /* Bayangan hanya untuk elemen yang terangkat (dropdown, popover, modal, toast). */
+  --shadow-raised: 0 0 0 1px rgb(20 20 20 / 0.06), 0 2px 4px -1px rgb(20 20 20 / 0.08),
+    0 8px 16px -4px rgb(20 20 20 / 0.08);
+
+  --ease-out-racana: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* Lapisan 2 — semantik (mode terang, default). */
+:root {
+  /* Primary — Anggrek */
+  --primary: var(--color-anggrek-600);
+  --primary-hover: var(--color-anggrek-700);
+  --primary-foreground: var(--color-white);
+  --primary-subtle: var(--color-anggrek-50);
+  --hero: var(--color-anggrek-900);
+
+  /* Accent — Kuning Kencana. Teks WAJIB gelap (putih 2,38:1 gagal). */
+  --accent: var(--color-kencana-500);
+  --accent-hover: var(--color-kencana-400);
+  --accent-foreground: var(--color-gudep-950);
+  --accent-subtle: var(--color-kencana-50);
+
+  /* Secondary — Ungu Kirana (tombol sekunder, penanda putra/putri). Tidak untuk status. */
+  --secondary: var(--color-kirana-500);
+  --secondary-hover: var(--color-kirana-600);
+  --secondary-foreground: var(--color-white);
+
+  /* Semantik status (C.6): latar 50 · isi/ikon 600 · teks 700/800 */
+  --success: var(--color-daun-600);
+  --success-subtle: var(--color-daun-50);
+  --success-text: var(--color-daun-700);
+  --warning: var(--color-kencana-500);
+  --warning-subtle: var(--color-kencana-50);
+  --warning-text: var(--color-kencana-800);
+  --danger: var(--color-tunas-600);
+  --danger-subtle: var(--color-tunas-50);
+  --danger-text: var(--color-tunas-700);
+  --info: var(--color-tirta-600);
+  --info-subtle: var(--color-tirta-50);
+  --info-text: var(--color-tirta-700);
+  --identity: var(--color-tunas-600);
+  --destructive: var(--danger);
+
+  /* Netral — Abu Buku + Hitam Gudep */
+  --foreground: var(--color-gudep-950);
+  --muted-foreground: var(--color-abu-600);
+  --label: var(--color-abu-700);
+  --border: var(--color-abu-200);
+  --input: var(--color-abu-500);
+  --input-bg: var(--color-abu-50);
+  --background: var(--color-abu-50);
+  --surface: var(--color-white);
+  --surface-2: var(--color-abu-100);
+  --muted: var(--color-abu-100);
+  --card: var(--color-white);
+  --card-foreground: var(--color-gudep-950);
+  --popover: var(--color-white);
+  --popover-foreground: var(--color-gudep-950);
+
+  /* Fokus: anggrek-600 di atas putih 6,48:1 (≥3:1 Req 31.8) */
+  --ring: var(--color-anggrek-600);
+
+  /* Grafik — urutan Lampiran C.6 */
+  --chart-1: var(--color-anggrek-600);
+  --chart-2: var(--color-kencana-500);
+  --chart-3: var(--color-kirana-500);
+  --chart-4: var(--color-tirta-600);
+  --chart-5: var(--color-tunas-600);
+  --chart-6: var(--color-abu-500);
+
+  /* Sidebar portal — anggrek-800, teks putih 11,28:1 */
+  --sidebar: var(--color-anggrek-800);
+  --sidebar-foreground: var(--color-white);
+  --sidebar-muted: var(--color-anggrek-200);
+  --sidebar-primary: var(--color-kencana-300);
+  --sidebar-primary-foreground: var(--color-gudep-950);
+  --sidebar-accent: var(--color-anggrek-700);
+  --sidebar-accent-foreground: var(--color-white);
+  --sidebar-border: rgb(255 255 255 / 0.1);
+  --sidebar-ring: var(--color-anggrek-200);
+
+  --radius: 10px;
+}
+
+/* Mode gelap (opsional, belum diaktifkan): satu hue, hanya lightness yang bergeser. */
+.dark {
+  --background: var(--color-anggrek-900);
+  --surface: color-mix(in oklch, var(--color-anggrek-900), var(--color-white) 6%);
+  --surface-2: color-mix(in oklch, var(--color-anggrek-900), var(--color-white) 10%);
+  --card: var(--surface);
+  --card-foreground: var(--color-abu-50);
+  --popover: color-mix(in oklch, var(--color-anggrek-900), var(--color-white) 9%);
+  --popover-foreground: var(--color-abu-50);
+  --foreground: var(--color-abu-50);
+  --muted: var(--surface-2);
+  --muted-foreground: var(--color-abu-300);
+  --label: var(--color-abu-200);
+  --border: rgb(255 255 255 / 0.1);
+  --input: rgb(255 255 255 / 0.22);
+  --input-bg: rgb(0 0 0 / 0.2);
+  --primary: var(--color-anggrek-400);
+  --primary-hover: var(--color-anggrek-300);
+  --primary-foreground: var(--color-gudep-950);
+  --primary-subtle: color-mix(in oklch, var(--color-anggrek-900), var(--color-anggrek-400) 18%);
+  --ring: var(--color-anggrek-300);
+  --success-subtle: color-mix(in oklch, var(--color-anggrek-900), var(--color-daun-500) 20%);
+  --success-text: var(--color-daun-200);
+  --warning-subtle: color-mix(in oklch, var(--color-anggrek-900), var(--color-kencana-500) 20%);
+  --warning-text: var(--color-kencana-200);
+  --danger-subtle: color-mix(in oklch, var(--color-anggrek-900), var(--color-tunas-500) 20%);
+  --danger-text: var(--color-tunas-200);
+  --info-subtle: color-mix(in oklch, var(--color-anggrek-900), var(--color-tirta-500) 20%);
+  --info-text: var(--color-tirta-200);
+  --sidebar: color-mix(in oklch, var(--color-anggrek-900), var(--color-black) 20%);
+}
+
+/* Ekspos variabel semantik sebagai utilitas Tailwind (bg-primary, text-success-text, ...). */
+@theme inline {
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary-fg: var(--primary-foreground);
+  --color-primary-subtle: var(--primary-subtle);
+  --color-hero: var(--hero);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent-fg: var(--accent-foreground);
+  --color-accent-subtle: var(--accent-subtle);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-success: var(--success);
+  --color-success-subtle: var(--success-subtle);
+  --color-success-text: var(--success-text);
+  --color-warning: var(--warning);
+  --color-warning-subtle: var(--warning-subtle);
+  --color-warning-text: var(--warning-text);
+  --color-danger: var(--danger);
+  --color-danger-subtle: var(--danger-subtle);
+  --color-danger-text: var(--danger-text);
+  --color-info: var(--info);
+  --color-info-subtle: var(--info-subtle);
+  --color-info-text: var(--info-text);
+  --color-identity: var(--identity);
+  --color-destructive: var(--destructive);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-label: var(--label);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-input-border: var(--input);
+  --color-input-bg: var(--input-bg);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-chart-6: var(--chart-6);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-muted: var(--sidebar-muted);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Skala radius shadcn dipetakan ke skala Racana. */
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: var(--radius-input);
+  --radius-xl: var(--radius-card);
+  --radius-2xl: var(--radius-modal);
+  --radius-3xl: 18px;
+  --radius-4xl: 9999px;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring;
+  }
+  html {
+    @apply font-sans;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    /* Dasar rasa native di ponsel (skill mobile-native): tanpa kilatan sentuh, tanpa inflasi font landscape. */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Tanpa jeda ketuk ganda-zoom pada kontrol; umpan balik :active ada di komponen. */
+  button,
+  a,
+  [role="button"],
+  summary {
+    touch-action: manipulation;
+  }
+  body {
+    @apply bg-background text-sm text-foreground;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-heading;
+    text-wrap: balance;
+  }
+  p,
+  li,
+  figcaption {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Angka data: wajib tabular pada tabel, saldo, timer, skor. */
+@utility nums {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+}
+
+/* Signature Racana: garis bingkai Merah–Putih (≤4px) di tepi atas header/kartu identitas. */
+@utility identity-line {
+  background-image: linear-gradient(
+    to bottom,
+    var(--identity) 0,
+    var(--identity) 2px,
+    var(--color-white) 2px,
+    var(--color-white) 4px
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 4px;
+}
+
+/*
+ * Gerigi — penanda identitas Portal Publik: gigi persegi berderet, diambil dari bentuk roda gigi pada logo.
+ * Hanya dipakai sebagai pembatas bagian (kencana-500); bukan tiruan logo.
+ */
+@utility gerigi {
+  height: 12px;
+  background-color: var(--color-kencana-500);
+  -webkit-mask:
+    linear-gradient(var(--color-black), var(--color-black)) bottom / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-black) 0 14px, transparent 14px 28px) top / 100% 8px no-repeat;
+  mask:
+    linear-gradient(var(--color-black), var(--color-black)) bottom / 100% 4px no-repeat,
+    repeating-linear-gradient(90deg, var(--color-black) 0 14px, transparent 14px 28px) top / 100% 8px no-repeat;
+}
+
+/* Masuk sekali saat dimuat (hero). Di bawah prefers-reduced-motion durasi dipangkas, sehingga langsung tampil. */
+@keyframes naik {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility masuk {
+  animation: naik 640ms var(--ease-out-racana) both;
+  animation-delay: var(--tunda, 0ms);
+}
