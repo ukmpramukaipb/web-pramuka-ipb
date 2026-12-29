@@ -1,0 +1,113 @@
+# Cadangan basis data mingguan (pg_dump) yang disimpan 90 hari sebagai artifact GitHub Actions.
+#
+# Supabase Free tidak punya cadangan otomatis. Workflow ini membuat salinan lengkap setiap Minggu
+# 02.00 WIB, mengunci berkasnya dengan kata sandi (7-Zip, AES-256), lalu menyimpannya di tab
+# Actions > Cadangan basis data mingguan > (jalannya) > Artifacts.
+#
+# Pengaturan (sekali saja), GitHub > Settings > Secrets and variables > Actions > New repository secret:
+#   DATABASE_URL      = connection string Postgres dari Supabase > Connect > Session pooler (port 5432).
+#                       Nilai Transaction pooler (port 6543) dari Vercel juga diterima: port diganti otomatis.
+#   BACKUP_PASSPHRASE = kata sandi pembuka arsip, minimal 12 karakter. Simpan juga di pengelola kata sandi
+#                       organisasi. Tanpa kata sandi ini cadangan TIDAK BISA dibuka.
+#
+# Kenapa dikunci: artifact di repositori publik dapat diunduh siapa pun yang masuk GitHub, dan cadangan
+# berisi data pribadi anggota. Workflow menolak berjalan tanpa BACKUP_PASSPHRASE.
+# Isi berkas foto/dokumen di Supabase Storage tidak ikut (hanya daftar lokasinya).
+name: Cadangan basis data mingguan
+
+on:
+  schedule:
+    # Sabtu 19.00 UTC = Minggu 02.00 WIB
+    - cron: "0 19 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cadangan-db
+  cancel-in-progress: false
+
+jobs:
+  cadangan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Periksa secret
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::Secret DATABASE_URL belum diisi."
+            exit 1
+          fi
+          if [ "${#BACKUP_PASSPHRASE}" -lt 12 ]; then
+            echo "::error::Secret BACKUP_PASSPHRASE belum diisi atau kurang dari 12 karakter. Cadangan tidak dibuat agar data pribadi tidak tersimpan tanpa kunci."
+            exit 1
+          fi
+
+      - name: Pasang pg_dump 17 dan 7-Zip
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17
+          command -v 7z >/dev/null || sudo apt-get install -y -qq p7zip-full || sudo apt-get install -y -qq 7zip
+          /usr/lib/postgresql/17/bin/pg_dump --version
+          7z i | head -n 3
+
+      - name: Buat cadangan
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          set -euo pipefail
+          # pg_dump tidak bisa lewat Transaction pooler (6543): pakai Session pooler (5432) pada host yang sama.
+          URL=$(printf '%s' "$DATABASE_URL" | sed 's#:6543/#:5432/#')
+          echo "::add-mask::$URL"
+          BIN=/usr/lib/postgresql/17/bin
+          TANGGAL=$(date -u +%Y-%m-%d)
+          echo "TANGGAL=$TANGGAL" >> "$GITHUB_ENV"
+          mkdir -p cadangan
+          # 1) Skema + data aplikasi (schema public). Format custom, dipulihkan dengan pg_restore.
+          "$BIN/pg_dump" "$URL" --schema=public --no-owner --no-privileges --format=custom \
+            --file="cadangan/public-$TANGGAL.dump"
+          # 2) Akun login Supabase (auth.users, auth.identities), hanya data. Gagal = peringatan saja.
+          "$BIN/pg_dump" "$URL" --data-only --table=auth.users --table=auth.identities --no-owner --no-privileges \
+            --format=custom --file="cadangan/auth-$TANGGAL.dump" \
+            || echo "::warning::Tabel akun (auth) tidak dapat dicadangkan; data aplikasi tetap tercadang."
+          # 3) Daftar berkas Storage (lokasi dan ukuran; isi berkas tidak ikut).
+          "$BIN/psql" "$URL" --no-psqlrc --quiet --command \
+            "\\copy (select bucket_id, name, (metadata->>'size')::bigint as ukuran_byte, created_at from storage.objects order by bucket_id, name) to 'cadangan/berkas-storage-$TANGGAL.csv' with csv header" \
+            || echo "::warning::Daftar berkas Storage tidak dapat dibaca."
+          cat > cadangan/BACA-SAYA.txt <<EOF
+          Cadangan basis data Web Pramuka IPB, dibuat $TANGGAL (UTC) oleh GitHub Actions.
+
+          public-$TANGGAL.dump  : seluruh tabel aplikasi (skema + data), format pg_dump custom.
+          auth-$TANGGAL.dump    : akun login Supabase (bila ada).
+          berkas-storage-*.csv  : daftar foto dan dokumen di Supabase Storage (isi berkas tidak ikut).
+
+          Pemulihan dilakukan pengembang dengan pg_restore. Langkahnya ada di
+          docs/PANDUAN-PENGELOLA.md bagian "Cadangan otomatis mingguan".
+          EOF
+          ls -la cadangan
+          SIZE=$(du -sh cadangan | cut -f1)
+          echo "Ukuran cadangan sebelum dikunci: $SIZE"
+
+      - name: Kunci dengan kata sandi
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          7z a -t7z -mhe=on -mx=7 -p"$BACKUP_PASSPHRASE" "pramuka-ipb-cadangan-${TANGGAL}.7z" ./cadangan/* > /dev/null
+          rm -rf cadangan
+          ls -la pramuka-ipb-cadangan-*.7z
+
+      - name: Simpan sebagai artifact (90 hari)
+        uses: actions/upload-artifact@v4
+        with:
+          name: cadangan-db-${{ env.TANGGAL }}
+          path: pramuka-ipb-cadangan-*.7z
+          retention-days: 90
+          if-no-files-found: error
+          compression-level: 0

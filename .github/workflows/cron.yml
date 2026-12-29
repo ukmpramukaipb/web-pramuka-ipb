@@ -1,0 +1,60 @@
+# Pemicu 15 menit untuk pengingat rapat dan antrean email.
+#
+# Vercel Hobby hanya menjalankan cron sekali sehari (vercel.json, 06.00 WIB). Workflow ini memanggil
+# /api/cron/tick setiap 15 menit agar pengingat dan email terkirim tepat waktu, sekaligus menjaga
+# proyek Supabase Free tetap aktif (dijeda setelah 7 hari tanpa aktivitas).
+#
+# Pengaturan (sekali saja), GitHub > repositori > Settings > Secrets and variables > Actions > New repository secret:
+#   SITE_URL    = alamat situs, yaitu https://pramukaipb.or.id (tanpa garis miring di akhir)
+#   CRON_SECRET = nilai yang SAMA dengan CRON_SECRET di Vercel > Settings > Environment Variables
+#
+# Catatan:
+# - GitHub hanya membaca workflow di folder .github/workflows pada akar repositori. Bila aplikasi ada di
+#   subfolder repositori lain, pindahkan folder .github ke akar repositori tersebut.
+# - Repositori publik: GitHub mematikan jadwal otomatis setelah 60 hari tanpa aktivitas di repositori.
+#   Aktifkan lagi di tab Actions > workflow ini > Enable workflow. Repositori privat: tiap jalan dihitung
+#   minimal 1 menit dari kuota 2.000 menit/bulan (15 menit sekali = sekitar 2.900 menit), jadi untuk
+#   repositori privat pakai cron-job.org (lihat docs/PANDUAN-PENGELOLA.md) atau ubah jadwal ke 30 menit.
+# - Jadwal GitHub bisa terlambat beberapa menit saat sibuk; itu wajar.
+name: Pemicu 15 menit
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: pemicu-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Panggil /api/cron/tick
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Secret SITE_URL dan CRON_SECRET belum diisi (Settings > Secrets and variables > Actions)."
+            exit 1
+          fi
+          url="${SITE_URL%/}/api/cron/tick"
+          status=$(curl --silent --show-error --output respons.json --write-out "%{http_code}" \
+            --max-time 55 --retry 2 --retry-delay 15 --retry-all-errors \
+            --request POST \
+            --header "Authorization: Bearer ${CRON_SECRET}" \
+            --header "User-Agent: pramuka-ipb-cron (GitHub Actions)" \
+            "$url") || status="000"
+          echo "HTTP $status dari $url"
+          head -c 600 respons.json 2>/dev/null; echo
+          case "$status" in
+            200) ;;
+            401) echo "::error::Ditolak (401): CRON_SECRET di GitHub berbeda dengan di Vercel."; exit 1 ;;
+            503) echo "::error::CRON_SECRET belum diisi di Vercel (503)."; exit 1 ;;
+            *) echo "::error::Pemanggilan gagal (HTTP $status). Buka Status Sistem dan docs/PANDUAN-PENGELOLA.md bagian Tugas terjadwal tidak berjalan."; exit 1 ;;
+          esac
