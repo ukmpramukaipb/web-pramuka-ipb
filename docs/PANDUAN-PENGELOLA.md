@@ -150,7 +150,7 @@ Pilih satu cara saja. Untuk repositori GitHub privat, pakai Pilihan A agar kuota
 1. Buka https://cron-job.org, daftar dengan email organisasi, lalu masuk.
 2. Tekan **Create cronjob**.
 3. Title: `Pramuka IPB tick`.
-4. URL: alamat situs ditambah `/api/cron/tick`, misalnya `https://pramuka-ipb.vercel.app/api/cron/tick`.
+4. URL: alamat situs ditambah `/api/cron/tick`, yaitu `https://pramukaipb.or.id/api/cron/tick`.
 5. Execution schedule: pilih **Every 15 minutes**.
 6. Buka tab **Advanced**. Di bagian **Headers**, tambahkan header dengan Key `Authorization` dan Value `Bearer ` diikuti nilai CRON_SECRET (ada satu spasi setelah kata Bearer).
 7. Request method: **POST** (GET juga diterima).
@@ -163,7 +163,7 @@ Pilih satu cara saja. Untuk repositori GitHub privat, pakai Pilihan A agar kuota
 Workflow sudah ada di `.github/workflows/cron.yml`.
 
 1. GitHub > repositori > **Settings > Secrets and variables > Actions > New repository secret**.
-2. Buat secret `SITE_URL` berisi alamat situs, misalnya `https://pramuka-ipb.vercel.app` (tanpa garis miring di akhir).
+2. Buat secret `SITE_URL` berisi alamat situs, yaitu `https://pramukaipb.or.id` (tanpa garis miring di akhir).
 3. Buat secret `CRON_SECRET` berisi nilai yang sama persis dengan di Vercel.
 4. Buka tab **Actions**. Bila diminta, tekan **I understand my workflows, go ahead and enable them**.
 5. Pilih **Pemicu 15 menit** > **Run workflow** untuk mencoba. Hasilnya harus hijau.
@@ -284,7 +284,11 @@ Susunan yang berjalan sejak 29 Desember 2026:
 - **Supabase** > Authentication > SMTP memakai `smtp.resend.com` port 465, username `resend`, pengirim `notifikasi@pramukaipb.or.id`, batas 60 email per jam. Template undangan, atur ulang sandi, dan tautan masuk sudah berbahasa Indonesia.
 - Bila kunci Resend diganti, perbarui di **dua tempat**: Vercel `RESEND_API_KEY` (lalu deploy ulang) dan password SMTP di Supabase.
 
-Situs masih tayang di `pramuka-ipb.vercel.app`. Untuk memindahkannya ke `pramukaipb.or.id`, ikuti langkah di bagian sebelumnya dan pasang catatan DNS dari Vercel di DNS Management Jagoan Hosting.
+**Alamat situs** sejak 29 Desember 2026 adalah `https://pramukaipb.or.id`. Situs tetap dijalankan Vercel (gratis); yang berubah hanya alamatnya.
+
+- Catatan DNS untuk situs di DNS Management Jagoan Hosting: A `@` = `216.198.79.1` dan CNAME `www` = `2d6f48d018beca99.vercel-dns-017.com`. Nilainya dari Vercel > proyek > **Settings > Domains**; bila Vercel menampilkan nilai lain, ikuti nilai Vercel.
+- `www.pramukaipb.or.id` dan alamat lama `pramuka-ipb.vercel.app` dialihkan ke `pramukaipb.or.id`.
+- `NEXT_PUBLIC_SITE_URL` di Vercel dan **Site URL** di Supabase sudah memakai `https://pramukaipb.or.id`. Redirect URL Supabase masih mengizinkan alamat vercel.app agar tautan email lama tetap bisa dipakai.
 
 ## Memperbarui situs dengan aman
 
