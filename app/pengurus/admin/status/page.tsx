@@ -14,7 +14,7 @@ import { can } from "@/lib/authz/can";
 import { requirePortalUser } from "@/lib/authz/session";
 import { fmtWaktu } from "@/lib/format";
 import { muatHalaman } from "@/lib/services/guard-page";
-import { ambilStatusSistem, type CatatanJob, formatUkuran, KUOTA_STORAGE_BYTE, totalByte, URL_PANDUAN } from "@/lib/services/sistem";
+import { ambilStatusSistem, type CatatanJob, formatUkuran, KUOTA_STORAGE_BYTE, totalByte, uraianEmailUji, uraianPenyedia, URL_PANDUAN } from "@/lib/services/sistem";
 
 export const metadata: Metadata = { title: "Status Sistem" };
 export const dynamic = "force-dynamic";
@@ -138,9 +138,9 @@ export default async function Page() {
           <KartuStatus id="kartu-email" judul="Email" penilaian={s.email}>
             <Rincian
               baris={[
-                ["Kunci Resend", s.email.kunciTerisi ? "terisi" : "kosong"],
+                ["Layanan email", uraianPenyedia(s.email.penyedia)],
                 ["Alamat pengirim", s.email.pengirim],
-                ...(s.email.uji ? ([["Email uji terakhir", `${fmtWaktu(s.email.uji.waktu)} WIB ke ${s.email.uji.ke}: ${s.email.uji.ok ? "terkirim" : s.email.uji.pesan}`]] as [string, string][]) : []),
+                ...(s.email.uji ? ([["Email uji terakhir", `${fmtWaktu(s.email.uji.waktu)} WIB ke ${s.email.uji.ke}: ${uraianEmailUji(s.email.uji)}`]] as [string, string][]) : []),
               ]}
             />
             <TombolEmailUji tujuan={s.email.tujuanUji} />

@@ -2,7 +2,7 @@
 import { z } from "zod";
 import { PASSWORD_GALAT_KOMPOSISI, PASSWORD_MIN, sandiBerisiHurufDanAngka } from "@/lib/auth/form-state";
 import { ROLES } from "@/lib/authz/roles";
-import { JENIS_KELAMIN, JENJANG } from "@/lib/validation/anggota";
+import { JENIS_KELAMIN, JENJANG, NIM_REGEX, PESAN } from "@/lib/validation/anggota";
 
 const teks = z.string().trim();
 const uuid = teks.uuid("Pilihan tidak valid");
@@ -14,6 +14,11 @@ const emailOpsional = teks
   .pipe(z.union([z.null(), z.string().max(254, "Alamat email terlalu panjang").email("Tulis email lengkap, mis. nama@apps.ipb.ac.id")]));
 const nama = teks.min(2, "Nama wajib diisi").max(120, "Maksimal 120 karakter");
 const tanggalOpsional = teks.transform((v) => (v === "" ? null : v)).pipe(z.union([z.null(), z.string().regex(TANGGAL, "Isi tanggal dengan format YYYY-MM-DD")]));
+/** NIM opsional, aturan sama dengan formulir buku induk: huruf besar; kosong atau tidak dikirim → null. */
+const nimOpsional = teks
+  .optional()
+  .transform((v) => (v ? v.toUpperCase() : null))
+  .pipe(z.union([z.null(), z.string().regex(NIM_REGEX, PESAN.nim)]));
 
 /** "Tambah pengguna" di Admin: tautkan ke Anggota, catat Anggota baru, atau orang luar buku induk. */
 export const tambahPenggunaSchema = z.discriminatedUnion("jenis", [
@@ -21,6 +26,7 @@ export const tambahPenggunaSchema = z.discriminatedUnion("jenis", [
   z.object({
     jenis: z.literal("baru"),
     nama,
+    nim: nimOpsional,
     email,
     jenisKelamin: z.enum(JENIS_KELAMIN, { error: "Pilih jenis kelamin" }),
     jenjang: z.enum(JENJANG, { error: "Pilih jenjang" }),

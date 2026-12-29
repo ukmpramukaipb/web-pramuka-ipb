@@ -1,4 +1,4 @@
-import { FileText } from "lucide-react";
+import { FileText, Paperclip } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AccessDenied } from "@/components/patterns/AccessDenied";
@@ -35,10 +35,18 @@ export default async function Page() {
                 <p className="text-sm text-muted-foreground">
                   {LABEL_JENIS_RAPAT[x.jenisRapat]} · {tanggalSingkatWIB(x.mulai)}, <span className="nums">{rentangJamWIB(x.mulai, null)}</span>
                 </p>
-                <Badge variant={label[x.status].varian} className="mt-1">
-                  {label[x.status].teks}
-                  {x.versi > 1 ? ` · versi ${x.versi}` : ""}
-                </Badge>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <Badge variant={label[x.status].varian}>
+                    {label[x.status].teks}
+                    {x.versi > 1 ? ` · versi ${x.versi}` : ""}
+                  </Badge>
+                  {x.adaLampiran ? (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <Paperclip className="size-3.5" aria-hidden="true" />
+                      Ada lampiran
+                    </span>
+                  ) : null}
+                </div>
               </div>
               <Button asChild variant={x.status === "belum" ? "default" : "outline"} className="w-fit">
                 <Link href={`/pengurus/rapat/${x.id}/risalah`}>{x.bolehUbah ? (x.status === "belum" ? "Tulis risalah" : "Buka editor") : "Lihat"}</Link>

@@ -13,6 +13,7 @@ import { authMode } from "@/lib/env";
 import { daftarEmailBermasalah, type EmailBermasalah, kirimUlangEmail, statistikOutboxEmail } from "@/lib/notif";
 import { kirimEmailLangsung, konfigurasiEmail } from "@/lib/notif/email";
 import { emailBelumDiatur } from "@/lib/notif/outbox";
+import { NAMA_PENYEDIA_EMAIL, type PenyediaEmail } from "@/lib/notif/types";
 import { batasiLaju } from "@/lib/rate-limit";
 import { AksiDitolakError, parseInput } from "@/lib/services/errors";
 import { dataMode } from "@/lib/services/mode";
@@ -194,7 +195,7 @@ export interface LaporanStatus {
   database: Penilaian;
   storage: Penilaian & { bucket: PemakaianBucket[] };
   jeda: Penilaian;
-  email: Penilaian & { pengirim: string; kunciTerisi: boolean; siap: boolean; uji: CatatanEmailUji | null; tujuanUji: string };
+  email: Penilaian & { pengirim: string; kunciTerisi: boolean; penyedia: PenyediaEmail[]; siap: boolean; uji: CatatanEmailUji | null; tujuanUji: string };
   outbox: Penilaian & { daftar: EmailBermasalahView[]; menunggu: number; terkirim: number };
   harian: Penilaian & { catatan: CatatanJob | null };
   tick: Penilaian & { catatan: CatatanJob | null };
@@ -226,6 +227,7 @@ export async function ambilStatusSistem(user: SessionUser, now = new Date()): Pr
       ...nilaiEmail({ ...email, dataMode: mode }, tersimpan.email_uji),
       pengirim: email.pengirim,
       kunciTerisi: email.kunciTerisi,
+      penyedia: email.penyedia,
       siap: email.siap,
       uji: tersimpan.email_uji ?? null,
       tujuanUji: user.email,
@@ -267,12 +269,17 @@ export async function kirimEmailUji(user: SessionUser, now = new Date()): Promis
     isi: `Halo ${user.nama},\n\nEmail ini dikirim dari halaman Status Sistem untuk memastikan email Web Pramuka IPB sampai ke kotak masuk. Bila Anda membaca ini, pengiriman email berjalan.\n\nTidak perlu dibalas.`,
     tautan: "/pengurus/admin/status",
   });
-  const catatan: CatatanEmailUji = {
-    waktu: now.toISOString(),
-    ke: user.email,
-    ok: kirim.ok,
-    pesan: kirim.ok ? "Terkirim ke Resend. Periksa kotak masuk dan folder Spam." : potong(kirim.error, 200),
-  };
+  const catatan: CatatanEmailUji = kirim.ok
+    ? {
+        waktu: now.toISOString(),
+        ke: user.email,
+        ok: true,
+        pesan: `Terkirim${kirim.penyedia ? ` lewat ${NAMA_PENYEDIA_EMAIL[kirim.penyedia]}` : ""}${kirim.galatUtama ? " (cadangan) karena Brevo gagal" : ""}. Periksa kotak masuk dan folder Spam.`,
+        ...(kirim.penyedia ? { penyedia: kirim.penyedia } : {}),
+        ...(kirim.galatUtama ? { galatUtama: potong(kirim.galatUtama, 220) } : {}),
+      }
+    : // Galat gabungan Brevo + Resend bisa dua kalimat; beri ruang untuk keduanya.
+      { waktu: now.toISOString(), ke: user.email, ok: false, pesan: potong(kirim.error, 420) };
   // Email belum diatur bukan kegagalan pengiriman: jangan menandai email "uji gagal" pada kartu Email.
   const simpan = kirim.ok || !emailBelumDiatur(kirim.error);
   await withTransaction(async (u) => {
@@ -290,7 +297,7 @@ const kirimUlangSchema = z.object({
 export async function kirimUlangEmailGagal(user: SessionUser, input: unknown) {
   await authorize(user, "sistem.status");
   const v = parseInput(kirimUlangSchema, input);
-  if (!konfigurasiEmail().siap) throw new AksiDitolakError("Email belum diatur, jadi kiriman ulang pasti gagal. Isi RESEND_API_KEY dan EMAIL_FROM di Vercel lebih dulu.");
+  if (!konfigurasiEmail().siap) throw new AksiDitolakError("Email belum diatur, jadi kiriman ulang pasti gagal. Isi BREVO_API_KEY atau RESEND_API_KEY, dan EMAIL_FROM, di Vercel lebih dulu.");
   const hasil = await kirimUlangEmail(v.ids);
   await withTransaction(async (u) => {
     await u.audit({ pelakuId: user.id, aksi: "email_dikirim_ulang", entitas: "notification_outbox", entitasId: v.ids.length === 1 ? v.ids[0]! : null, sesudah: { ids: v.ids, ...hasil } });

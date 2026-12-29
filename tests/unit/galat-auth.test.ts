@@ -17,6 +17,10 @@ describe("terjemahkanGalatAuth", () => {
     [{ message: "The gmail.com domain is not verified. Please, add and verify your domain." }, /belum diverifikasi di Resend/],
     [{ message: "fetch failed" }, /Tidak dapat terhubung/],
     ["Tidak dikirim: email belum diatur (RESEND_API_KEY kosong)", /RESEND_API_KEY/],
+    ["Tidak dikirim: email belum diatur (BREVO_API_KEY dan RESEND_API_KEY kosong)", /BREVO_API_KEY atau RESEND_API_KEY/],
+    ["Brevo: Key not found (HTTP 401)", /Kunci layanan email \(BREVO_API_KEY atau RESEND_API_KEY\) tidak valid/],
+    ["Brevo: We have detected you are using an unrecognised IP address 1.2.3.4 (HTTP 401); Resend: x", /Authorised IPs/],
+    ["Brevo: Sending has been rejected because the sender you used a@b.id is not valid. (HTTP 400)", /belum diautentikasi di Brevo/],
   ])("%j", (galat, harap) => {
     const pesan = terjemahkanGalatAuth(galat);
     expect(pesan).toMatch(harap);

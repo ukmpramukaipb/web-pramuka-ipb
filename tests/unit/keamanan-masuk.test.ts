@@ -4,6 +4,7 @@ import { kosongkanBatasMemori, penyimpanMemori } from "@/lib/auth/batas-store";
 import { adaTandaSesiDiPeramban, halamanPublikMengakhiriSesi, lihatDariPortal, namaCookieSesi } from "@/lib/auth/sesi-publik";
 import { metodeMasuk, sesiDariTautanEmail } from "@/lib/auth/tautan";
 import { sandiBerisiHurufDanAngka } from "@/lib/auth/form-state";
+import { FIELD_CAPTCHA, galatCaptcha, siteKeyTurnstileValid, tokenCaptcha } from "@/lib/auth/captcha";
 import { resetPasswordSchema } from "@/lib/validation/auth";
 
 const RAHASIA = "rahasia-uji-minimal-tiga-puluh-dua-karakter!!";
@@ -107,5 +108,32 @@ describe("tautan email dan kata sandi", () => {
     expect(sandiBerisiHurufDanAngka("pramuka2026")).toBe(true);
     expect(resetPasswordSchema.safeParse({ password: "pramukaipb", konfirmasi: "pramukaipb" }).success).toBe(false);
     expect(resetPasswordSchema.safeParse({ password: "pramuka2026", konfirmasi: "pramuka2026" }).success).toBe(true);
+  });
+});
+
+describe("CAPTCHA Turnstile", () => {
+  const fd = (nilai?: string) => {
+    const f = new FormData();
+    if (nilai !== undefined) f.set(FIELD_CAPTCHA, nilai);
+    return f;
+  };
+  it("membaca token dari formulir; kosong dianggap tidak ada", () => {
+    expect(tokenCaptcha(fd("  abc.def  "))).toBe("abc.def");
+    expect(tokenCaptcha(fd(""))).toBeUndefined();
+    expect(tokenCaptcha(fd())).toBeUndefined();
+    expect(tokenCaptcha(fd("x".repeat(10_000)))).toHaveLength(4096);
+  });
+  it("mengenali penolakan CAPTCHA dari Supabase, bukan galat lain", () => {
+    expect(galatCaptcha({ code: "captcha_failed", message: "captcha protection: request disallowed (no captcha_token found)" })).toBe(true);
+    expect(galatCaptcha({ message: "captcha protection: request disallowed (invalid-input-response)" })).toBe(true);
+    expect(galatCaptcha({ code: "invalid_credentials", message: "Invalid login credentials" })).toBe(false);
+    expect(galatCaptcha(null)).toBe(false);
+  });
+  it("hanya site key berformat Turnstile yang dipakai", () => {
+    expect(siteKeyTurnstileValid("0x4AAAAAAHIMz3GPIfCxE-Xo")).toBe(true);
+    expect(siteKeyTurnstileValid("1x00000000000000000000AA")).toBe(true);
+    expect(siteKeyTurnstileValid("")).toBe(false);
+    expect(siteKeyTurnstileValid(undefined)).toBe(false);
+    expect(siteKeyTurnstileValid("<script>")).toBe(false);
   });
 });

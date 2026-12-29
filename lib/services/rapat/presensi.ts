@@ -343,6 +343,14 @@ export async function detailRapatAnggota(user: Actor, rapatId: string) {
     presensi,
     izin,
     sesi: faseSesi(rapat),
-    risalah: risalah?.diterbitkan ? { isi: risalah.isi, versi: risalah.versi, diterbitkanPada: risalah.diterbitkanPada } : null,
+    risalah: risalah?.diterbitkan
+      ? {
+          isi: risalah.isi,
+          versi: risalah.versi,
+          diterbitkanPada: risalah.diterbitkanPada,
+          // Peserta yang melihat risalah terbit juga boleh membuka lampirannya (`bolehBukaNotulensi`).
+          lampiran: risalah.lampiranPath ? { nama: risalah.lampiranNama ?? "notulensi", ukuran: risalah.lampiranUkuran } : null,
+        }
+      : null,
   };
 }

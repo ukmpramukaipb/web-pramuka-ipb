@@ -30,6 +30,11 @@ export const LABEL_KATEGORI: Record<KategoriNotifikasi, { label: string; deskrip
   sistem: { label: "Sistem", deskripsi: "Perubahan Peran, akun, dan pengumuman sistem." },
 };
 
+/** Layanan pengirim email aplikasi, urut prioritas: Brevo utama, Resend cadangan. */
+export type PenyediaEmail = "brevo" | "resend";
+
+export const NAMA_PENYEDIA_EMAIL: Record<PenyediaEmail, string> = { brevo: "Brevo", resend: "Resend" };
+
 export interface NotifikasiRecord {
   id: string;
   userId: string;

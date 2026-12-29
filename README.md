@@ -61,8 +61,9 @@ Salin `.env.example` menjadi `.env.local`.
 | `NEXT_PUBLIC_SITE_URL` | ya | URL publik aplikasi; basis tautan email reset sandi. |
 | `ALLOW_DEMO_MODE` | tidak | `true` untuk mengizinkan mode demo pada build produksi. |
 | `SEED_DEMO_USERS` | tidak | `true` agar `db:seed` membuat akun demo di Supabase (staging saja). |
-| `RESEND_API_KEY`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET` | ya (produksi) | Email, kode presensi, dan route cron. Tanpa `RESEND_API_KEY` email ditandai "Tidak dikirim: email belum diatur". |
-| `EMAIL_FROM` | ya bila email aktif | Alamat pengirim; domainnya harus Verified di Resend. |
+| `BREVO_API_KEY` | disarankan | Pengirim email aplikasi utama (Brevo, 300/hari). Bila Brevo gagal (jaringan, 5xx, 429, 401/402/403, kuota/akun), email dicoba sekali lewat Resend. |
+| `RESEND_API_KEY`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET` | ya (produksi) | Email (Resend: cadangan Brevo dan SMTP Supabase Auth), kode presensi, dan route cron. Tanpa `BREVO_API_KEY` dan `RESEND_API_KEY` email ditandai "Tidak dikirim: email belum diatur". |
+| `EMAIL_FROM` | ya bila email aktif | Alamat pengirim; domainnya harus Verified di Resend dan Authenticated di Brevo. |
 | `SETUP_TOKEN` | sekali | Kode untuk halaman `/pasang` (membuat Admin Sistem pertama tanpa SQL). Hapus setelah dipakai. |
 | `ADMIN_EMAIL`, `ADMIN_NAMA` | tidak | Alternatif `/pasang`: `npm run db:seed` mengundang email ini sebagai Admin Sistem. |
 
@@ -189,7 +190,7 @@ untuk CI.
 2. Isi variabel lingkungan (tabel di atas) di Project Settings, wajib sebelum build karena
    `NEXT_PUBLIC_*` diinline saat build: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`,
    `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `DATABASE_URL`, `AUTH_SECRET`, `NEXT_PUBLIC_SITE_URL`,
-   `RESEND_API_KEY`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET`. **Jangan** set `ALLOW_DEMO_MODE`.
+   `BREVO_API_KEY`, `RESEND_API_KEY`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET`. **Jangan** set `ALLOW_DEMO_MODE`.
 3. Jalankan `npm run db:migrate` dan `npm run db:seed` terhadap basis data produksi dari mesin lokal
    (atau CI) sebelum deploy pertama.
 4. Cron harian (`vercel.json`, 23:00 UTC = 06:00 WIB) memanggil `/api/cron/harian` dengan header
@@ -204,7 +205,7 @@ untuk CI.
   dijalankan end-to-end. Uji di proyek Supabase staging sebelum dipakai nyata.
 - Mode demo menyimpan data, status penguncian login, dan Log_Audit di memori proses: hilang saat server
   dimulai ulang dan tidak dibagi antar instance (tidak cocok untuk serverless multi-instance).
-- Pengiriman email memakai Resend; tanpa `RESEND_API_KEY` email ditandai "Tidak dikirim: email belum diatur"
+- Pengiriman email aplikasi memakai Brevo (utama) dan Resend (cadangan); tanpa kedua kunci email ditandai "Tidak dikirim: email belum diatur"
   dan terlihat di Status Sistem (mode demo tidak mengirim).
 - Fitur kemudahan pengelolaan (editor berita, Pengaturan Situs, akun & undangan, Ganti Kepengurusan, Status Sistem,
   Cadangan Data) diuji di mode demo. Jalur Supabase-nya (undangan, tautan `/auth/konfirmasi`, unggah foto ke

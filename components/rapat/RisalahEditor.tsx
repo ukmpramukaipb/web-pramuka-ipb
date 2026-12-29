@@ -1,13 +1,19 @@
 "use client";
 
-import { ListPlus, Save, Trash2 } from "lucide-react";
+import { ExternalLink, ListPlus, Paperclip, Save, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
+import { FileUpload } from "@/components/patterns/FileUpload";
+import { urlNotulensi } from "@/components/rapat/TautanNotulensi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { aksiSimpanRisalah } from "@/lib/actions/rapat";
+import { formatByte } from "@/lib/gambar/jenis";
+import { acceptAttribute, UPLOAD_RULES } from "@/lib/validation/upload";
+
+const ACCEPT_NOTULENSI = acceptAttribute("notulensi").split(",");
 
 interface Baris {
   kunci: number;
@@ -24,18 +30,30 @@ interface Props {
   anggota: readonly { id: string; nama: string }[];
   /** `YYYY-MM-DD` hari ini (WIB) sebagai batas minimum tenggat. */
   hariIni: string;
+  /** Lampiran notulensi yang sudah tersimpan, bila ada. */
+  lampiran: { nama: string; ukuran: number | null } | null;
 }
 
-/** Editor Risalah_Rapat: isi bebas + butir tindak lanjut (tiap butir → Tugas) + penerbitan (Req 9.1–9.4). */
-export function RisalahEditor({ rapatId, isi, diterbitkan, versi, anggota, hariIni }: Props) {
+/** Editor Risalah_Rapat: isi bebas + lampiran notulensi + butir tindak lanjut (tiap butir → Tugas) + penerbitan (Req 9.1–9.4). */
+export function RisalahEditor({ rapatId, isi, diterbitkan, versi, anggota, hariIni, lampiran }: Props) {
   const idSwitch = useId();
+  const idHapus = useId();
   const [baris, setBaris] = useState<Baris[]>([]);
   const [kunci, setKunci] = useState(0);
+  // Dinaikkan setelah sukses agar pilihan berkas dan "Hapus lampiran ini" kembali kosong.
+  const [kunciLampiran, setKunciLampiran] = useState(0);
   const ubah = (k: number, patch: Partial<Baris>) => setBaris((b) => b.map((x) => (x.kunci === k ? { ...x, ...patch } : x)));
   const terisi = baris.filter((b) => b.uraian.trim() || b.penanggungJawabId || b.tenggat);
 
   return (
-    <ActionForm action={aksiSimpanRisalah} onSuccess={() => setBaris([])} className="flex flex-col gap-6">
+    <ActionForm
+      action={aksiSimpanRisalah}
+      onSuccess={() => {
+        setBaris([]);
+        setKunciLampiran((k) => k + 1);
+      }}
+      className="flex flex-col gap-6"
+    >
       {(state) => {
         const e = state.fieldErrors ?? {};
         return (
@@ -50,7 +68,57 @@ export function RisalahEditor({ rapatId, isi, diterbitkan, versi, anggota, hariI
                 </CardDescription>
               </CardHeader>
               <CardContent>
-                <TextareaField name="isi" label="Risalah" required rows={14} defaultValue={isi} error={e.isi} placeholder={"Pembukaan…\nKeputusan:\n1. …"} className="[&_textarea]:min-h-64" />
+                <TextareaField
+                  name="isi"
+                  label="Risalah"
+                  rows={14}
+                  defaultValue={isi}
+                  error={e.isi}
+                  description="Tulis isi risalah di sini, atau cukup lampirkan berkas notulensi di bawah. Boleh juga keduanya."
+                  placeholder={"Pembukaan…\nKeputusan:\n1. …"}
+                  className="[&_textarea]:min-h-64"
+                />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Lampiran notulensi</CardTitle>
+                <CardDescription>Unggah berkas notulensi bila ada, misalnya hasil ketikan Word atau foto catatan rapat.</CardDescription>
+              </CardHeader>
+              <CardContent key={kunciLampiran} className="flex flex-col gap-4">
+                {lampiran ? (
+                  <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
+                    <div className="flex items-start gap-3">
+                      <Paperclip className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
+                      <div className="flex min-w-0 flex-1 flex-col">
+                        <p className="text-sm font-medium break-words text-foreground">{lampiran.nama}</p>
+                        {lampiran.ukuran ? <p className="nums text-xs text-muted-foreground">{formatByte(lampiran.ukuran)}</p> : null}
+                      </div>
+                      <Button asChild variant="outline" size="sm">
+                        <a href={urlNotulensi(rapatId)} target="_blank" rel="noopener noreferrer">
+                          <ExternalLink data-icon="inline-start" aria-hidden="true" />
+                          Buka
+                          <span className="sr-only"> {lampiran.nama} (membuka tab baru)</span>
+                        </a>
+                      </Button>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <Switch id={idHapus} name="hapusLampiran" />
+                      <Label htmlFor={idHapus} className="text-sm font-medium">
+                        Hapus lampiran ini
+                      </Label>
+                    </div>
+                  </div>
+                ) : null}
+                <FileUpload
+                  name="lampiran"
+                  label={lampiran ? "Ganti dengan berkas lain (opsional)" : "Berkas notulensi (opsional)"}
+                  accept={ACCEPT_NOTULENSI}
+                  maxSizeBytes={UPLOAD_RULES.notulensi.maxBytes}
+                  description="PDF, Word (DOCX), JPG, atau PNG, maksimal 4 MB. Foto notulensi tulisan tangan juga boleh."
+                />
+                {e.lampiran ? <p className="text-sm text-danger-text">{e.lampiran}</p> : null}
               </CardContent>
             </Card>
 

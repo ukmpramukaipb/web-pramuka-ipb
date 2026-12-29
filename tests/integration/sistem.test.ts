@@ -1,6 +1,7 @@
 /**
  * Integrasi Status Sistem dan Cadangan Data pada mode demo:
- * - email tanpa RESEND_API_KEY ditandai "Tidak dikirim: email belum diatur" (bukan terkirim), notifikasi in-app tetap jalan;
+ * - email tanpa BREVO_API_KEY dan RESEND_API_KEY ditandai "Tidak dikirim: email belum diatur" (bukan terkirim), notifikasi in-app tetap jalan;
+ * - email uji menyebut layanan yang mengirim (Brevo, atau Resend sebagai cadangan); fetch ditiru, tanpa jaringan;
  * - /api/cron/tick: otorisasi Bearer CRON_SECRET, pencatatan jalannya job, idempoten dan aman dipanggil bersamaan;
  * - ZIP cadangan: isi lengkap, tanpa kolom kata sandi/token/nonce, hanya Admin_Sistem;
  * - situs demonstrasi publik: robots disallow semua, noindex, /daftar keluar dari sitemap.
@@ -42,13 +43,80 @@ const panggil = (job: string, opsi: { auth?: string; ua?: string; metode?: "GET"
 beforeEach(() => {
   resetDemoStore();
   resetBatasLaju();
+  vi.stubEnv("BREVO_API_KEY", "");
   vi.stubEnv("RESEND_API_KEY", "");
   vi.stubEnv("CRON_SECRET", "");
   vi.spyOn(console, "info").mockImplementation(() => {});
 });
 afterEach(() => {
   vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
+});
+
+/** `fetch` tiruan untuk Brevo dan Resend (paket `resend` juga memakai fetch global): tidak ada jaringan. */
+function tiruanLayananEmail(jawab: { brevo: () => Response; resend?: () => Response }) {
+  const tujuan: string[] = [];
+  const f = vi.fn<typeof fetch>(async (input) => {
+    const url = String(input instanceof Request ? input.url : input);
+    tujuan.push(new URL(url).host);
+    if (url.startsWith("https://api.brevo.com/")) return jawab.brevo();
+    if (url.startsWith("https://api.resend.com/") && jawab.resend) return jawab.resend();
+    throw new Error(`permintaan tak terduga ke ${url}`);
+  });
+  vi.stubGlobal("fetch", f);
+  return tujuan;
+}
+const json = (status: number, badan: unknown) => new Response(JSON.stringify(badan), { status, headers: { "content-type": "application/json" } });
+
+describe("email uji menyebut layanan yang mengirim", () => {
+  beforeEach(() => {
+    vi.stubEnv("EMAIL_FROM", "Pramuka IPB <notifikasi@pramukaipb.or.id>");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  it("Brevo berhasil: email uji 'lewat Brevo', kartu Email hijau dengan layanan yang terpasang", async () => {
+    vi.stubEnv("BREVO_API_KEY", "xkeysib-uji");
+    vi.stubEnv("RESEND_API_KEY", "re_uji");
+    const tujuan = tiruanLayananEmail({ brevo: () => json(201, { messageId: "<1@relay>" }) });
+    const hasil = await kirimEmailUji(admin);
+    expect(hasil).toMatchObject({ ok: true, penyedia: "brevo", ke: admin.email });
+    expect(hasil.galatUtama).toBeUndefined();
+    expect(hasil.pesan).toMatch(/^Terkirim lewat Brevo\./);
+    expect(tujuan).toEqual(["api.brevo.com"]);
+    const status = await ambilStatusSistem(admin);
+    expect(status.email).toMatchObject({ tingkat: "baik", penyedia: ["brevo", "resend"], kunciTerisi: true });
+    expect(status.email.ringkasan).toMatch(/Brevo \(utama\), Resend \(cadangan\)/);
+  });
+
+  it("Brevo 402: email uji terkirim lewat Resend, kartu Email kuning 'Memakai cadangan'", async () => {
+    vi.stubEnv("BREVO_API_KEY", "xkeysib-uji");
+    vi.stubEnv("RESEND_API_KEY", "re_uji");
+    const tujuan = tiruanLayananEmail({
+      brevo: () => json(402, { code: "not_enough_credits", message: "Free plan daily sending limit reached" }),
+      resend: () => json(200, { id: "4ef9a417-02e9-4d39-ad75-9611e0fcc33c" }),
+    });
+    const hasil = await kirimEmailUji(admin);
+    expect(hasil).toMatchObject({ ok: true, penyedia: "resend", galatUtama: "Brevo: Free plan daily sending limit reached (HTTP 402)" });
+    expect(hasil.pesan).toMatch(/^Terkirim lewat Resend \(cadangan\) karena Brevo gagal\./);
+    expect(tujuan).toEqual(["api.brevo.com", "api.resend.com"]);
+    const status = await ambilStatusSistem(admin);
+    expect(status.email).toMatchObject({ tingkat: "perhatian", label: "Memakai cadangan" });
+  });
+
+  it("antrean: Brevo menolak alamat penerima (400) = gagal permanen tanpa mencoba Resend", async () => {
+    vi.stubEnv("BREVO_API_KEY", "xkeysib-uji");
+    vi.stubEnv("RESEND_API_KEY", "re_uji");
+    const tujuan = tiruanLayananEmail({ brevo: () => json(400, { code: "invalid_parameter", message: "email is not valid in to" }), resend: () => json(200, { id: "x" }) });
+    await simpanPreferensi(CITRA, semuaEmail);
+    const now = new Date();
+    await kirimNotifikasi({ userIds: [CITRA], kategori: "rapat", judul: "Rapat Pleno" }, { now });
+    const r = await prosesOutbox({ now });
+    expect(r).toMatchObject({ diproses: 1, terkirim: 0, gagal: 1, tidakDikirim: 0, dijadwalkanUlang: 0 });
+    expect(demoNotifikasi().outbox[0]).toMatchObject({ status: "gagal", retryCount: 0, errorTerakhir: "Brevo: email is not valid in to (HTTP 400)" });
+    expect(tujuan).toEqual(["api.brevo.com"]);
+  });
 });
 
 describe("email tanpa RESEND_API_KEY dilaporkan jujur", () => {

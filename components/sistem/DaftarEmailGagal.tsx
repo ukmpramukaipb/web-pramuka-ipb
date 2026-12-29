@@ -49,7 +49,7 @@ export function DaftarEmailGagal({ daftar, emailSiap }: { daftar: readonly Email
           </SubmitButton>
         </ActionForm>
       ) : null}
-      {!emailSiap ? <p className="text-xs text-muted-foreground">Kirim ulang baru bisa dipakai setelah email diatur (RESEND_API_KEY dan EMAIL_FROM).</p> : null}
+      {!emailSiap ? <p className="text-xs text-muted-foreground">Kirim ulang baru bisa dipakai setelah email diatur (BREVO_API_KEY atau RESEND_API_KEY, dan EMAIL_FROM).</p> : null}
     </div>
   );
 }

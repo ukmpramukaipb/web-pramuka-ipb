@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/patterns/PageHeader";
 import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { rentangJamWIB, tanggalWIB } from "@/components/rapat/format";
 import { BatalkanRapatDialog, KeputusanIzin, KoreksiPresensiDialog } from "@/components/rapat/RapatAksi";
+import { TautanNotulensi } from "@/components/rapat/TautanNotulensi";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -134,7 +135,12 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                 <span className="nums">{rapat.jumlahPeserta} orang</span>
               </Baris>
               <Baris label="Dijadwalkan">{pembuatNama ?? "—"}</Baris>
-              <Baris label="Risalah">{risalah ? (risalah.diterbitkan ? `Terbit (versi ${risalah.versi})` : "Draf") : "Belum ada"}</Baris>
+              <Baris label="Risalah">
+                <span className="flex flex-col gap-1">
+                  {risalah ? (risalah.diterbitkan ? `Terbit (versi ${risalah.versi})` : "Draf") : "Belum ada"}
+                  {risalah?.lampiran ? <TautanNotulensi rapatId={rapat.id} nama={risalah.lampiran.nama} ukuran={risalah.lampiran.ukuran} /> : null}
+                </span>
+              </Baris>
               <Baris label="Tugas">
                 <span className="nums">{jumlahTugas} tindak lanjut</span>
               </Baris>

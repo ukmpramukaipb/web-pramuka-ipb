@@ -145,7 +145,9 @@ const demoRepo: RapatRepo = {
   },
 
   async getRisalah(rapatId) {
-    return demoRapat().risalah.find((r) => r.rapatId === rapatId) ?? null;
+    // Salinan, agar nilai "sebelum" (isi, lampiran) tidak ikut berubah saat `updateRisalah` dalam transaksi yang sama.
+    const r = demoRapat().risalah.find((x) => x.rapatId === rapatId);
+    return r ? { ...r } : null;
   },
   async risalahTerbit(rapatIds) {
     const set = new Set(rapatIds);

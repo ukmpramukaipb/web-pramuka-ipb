@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { AuthCard } from "@/components/auth/AuthCard";
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
 import { FormNotice } from "@/components/auth/FormNotice";
+import { turnstileSiteKey } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Lupa kata sandi", robots: { index: false } };
 
@@ -13,7 +14,7 @@ export default async function LupaSandiPage({ searchParams }: { searchParams: Pr
         {galat === "tautan" ? (
           <FormNotice tone="info">Tautan pengaturan ulang tidak berlaku lagi (kedaluwarsa atau sudah dipakai). Minta tautan baru di bawah.</FormNotice>
         ) : null}
-        <ForgotPasswordForm />
+        <ForgotPasswordForm captchaSiteKey={turnstileSiteKey()} />
       </div>
     </AuthCard>
   );

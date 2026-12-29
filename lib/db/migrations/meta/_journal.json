@@ -43,6 +43,13 @@
       "when": 1798567536190,
       "tag": "0005_batas_percobaan",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798570848762,
+      "tag": "0006_risalah_lampiran",
+      "breakpoints": true
     }
   ]
 }

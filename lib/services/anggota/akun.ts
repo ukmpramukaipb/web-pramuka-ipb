@@ -209,18 +209,20 @@ export async function buatAkunMassal(user: Actor, input: Record<string, string>)
 
 /**
  * Catat orang baru di buku induk sekaligus membuat akunnya ("Tambah pengguna" → Anggota baru).
- * Racana mengikuti jenis kelamin seperti formulir pendaftaran.
+ * Racana mengikuti jenis kelamin seperti formulir pendaftaran. NIM opsional (sudah huruf besar dari
+ * skema); NIM yang sudah terdaftar ditolak sebelum apa pun disimpan, sama seperti formulir buku induk.
  */
 export async function catatAnggotaDanBuatAkun(
   user: Actor,
-  v: { nama: string; email: string; jenisKelamin: JenisKelamin; jenjang: Jenjang },
+  v: { nama: string; nim: string | null; email: string; jenisKelamin: JenisKelamin; jenjang: Jenjang },
 ): Promise<HasilAkunAnggota> {
   await izinkan(user);
   if (await organisasiRepo().findAkunByEmail(v.email)) throw new AksiDitolakError("Email ini sudah dipakai akun lain. Cari namanya di daftar pengguna.", "email");
+  if (v.nim && (await anggotaRepo().findByNims([v.nim])).length > 0) throw new AksiDitolakError("NIM sudah terdaftar — gunakan NIM lain atau buka data anggota tersebut.", "nim");
   const baru: AnggotaBaru = {
     userId: null,
     nama: v.nama,
-    nim: null,
+    nim: v.nim,
     jenisKelamin: v.jenisKelamin,
     racana: v.jenisKelamin === "L" ? "stk" : "ipk",
     fakultas: null,

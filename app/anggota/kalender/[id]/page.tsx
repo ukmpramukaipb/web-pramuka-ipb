@@ -6,6 +6,7 @@ import { AccessDenied } from "@/components/patterns/AccessDenied";
 import { PageHeader } from "@/components/patterns/PageHeader";
 import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { rentangJamWIB, tanggalWIB } from "@/components/rapat/format";
+import { TautanNotulensi } from "@/components/rapat/TautanNotulensi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePortalUser } from "@/lib/authz/session";
@@ -81,7 +82,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             <CardTitle>Risalah</CardTitle>
             <CardDescription>{risalah ? `Versi ${risalah.versi}` : "Belum diterbitkan"}</CardDescription>
           </CardHeader>
-          <CardContent>{risalah ? <p className="text-sm whitespace-pre-line text-foreground">{risalah.isi}</p> : <p className="text-sm text-muted-foreground">Risalah akan tampil di sini setelah diterbitkan Sekretaris.</p>}</CardContent>
+          <CardContent>
+            {risalah ? (
+              <div className="flex flex-col gap-4">
+                {risalah.isi ? <p className="text-sm whitespace-pre-line text-foreground">{risalah.isi}</p> : <p className="text-sm text-muted-foreground">Isi risalah ada di lampiran notulensi.</p>}
+                {risalah.lampiran ? <TautanNotulensi rapatId={rapat.id} nama={risalah.lampiran.nama} ukuran={risalah.lampiran.ukuran} /> : null}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">Risalah akan tampil di sini setelah diterbitkan Sekretaris.</p>
+            )}
+          </CardContent>
         </Card>
       </div>
     </>

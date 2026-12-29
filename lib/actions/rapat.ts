@@ -92,10 +92,14 @@ export async function aksiPutuskanIzin(_: ActionState, fd: FormData): Promise<Ac
 
 export async function aksiSimpanRisalah(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const r = await risalah.simpanRisalah(user, formToObject(fd));
+    // `formToObject` hanya membawa teks; berkas notulensi diteruskan terpisah.
+    const lampiran = fd.get("lampiran");
+    const r = await risalah.simpanRisalah(user, formToObject(fd), lampiran instanceof File ? lampiran : null);
     segarkan(String(fd.get("rapatId") ?? ""));
     revalidatePath(`${BASE}/risalah`);
     const bagian = [r.barusajaTerbit ? "Risalah diterbitkan; peserta diberi tahu." : r.diterbitkan ? `Perubahan disimpan sebagai versi ${r.versi}.` : "Draf risalah disimpan."];
+    if (r.lampiran === "baru") bagian.push("Lampiran notulensi tersimpan.");
+    if (r.lampiran === "dihapus") bagian.push("Lampiran notulensi dihapus.");
     if (r.tugasDibuat > 0) bagian.push(`${r.tugasDibuat} tugas tindak lanjut dibuat.`);
     return { message: bagian.join(" ") };
   });

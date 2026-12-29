@@ -3,6 +3,7 @@
 /** Server Actions halaman Status Sistem. Otorisasi + validasi + audit ada di `lib/services/sistem`. */
 import { revalidatePath } from "next/cache";
 import { emailBelumDiatur } from "@/lib/notif/outbox";
+import { NAMA_PENYEDIA_EMAIL } from "@/lib/notif/types";
 import type { ActionState } from "@/lib/services/action-state";
 import { kirimEmailUji, kirimUlangEmailGagal } from "@/lib/services/sistem";
 import { runAction } from "@/lib/services/run-action";
@@ -16,9 +17,12 @@ export async function aksiKirimEmailUji(_: ActionState<HasilEmailUji>, __: FormD
   return runAction<HasilEmailUji>(async (user) => {
     const hasil = await kirimEmailUji(user);
     revalidatePath(STATUS);
-    if (hasil.ok) return { message: `Email uji dikirim ke ${hasil.ke}. Periksa kotak masuk dan folder Spam dalam beberapa menit.`, data: { ok: true, belumDiatur: false } };
+    if (hasil.ok) {
+      const lewat = hasil.penyedia ? ` lewat ${NAMA_PENYEDIA_EMAIL[hasil.penyedia]}${hasil.galatUtama ? " (cadangan, karena Brevo gagal)" : ""}` : "";
+      return { message: `Email uji dikirim ke ${hasil.ke}${lewat}. Periksa kotak masuk dan folder Spam dalam beberapa menit.`, data: { ok: true, belumDiatur: false } };
+    }
     if (emailBelumDiatur(hasil.pesan)) {
-      return { message: "Email uji tidak dikirim karena email belum diatur. Isi RESEND_API_KEY dan EMAIL_FROM di Vercel, lalu deploy ulang.", data: { ok: false, belumDiatur: true } };
+      return { message: "Email uji tidak dikirim karena email belum diatur. Isi BREVO_API_KEY atau RESEND_API_KEY, dan EMAIL_FROM, di Vercel, lalu deploy ulang.", data: { ok: false, belumDiatur: true } };
     }
     return { message: `Email uji gagal dikirim: ${hasil.pesan}`, data: { ok: false, belumDiatur: false } };
   });

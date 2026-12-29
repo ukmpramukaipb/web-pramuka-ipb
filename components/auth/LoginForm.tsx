@@ -2,7 +2,7 @@
 
 import { FlaskConical, LogIn } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,7 @@ import { masuk } from "@/lib/auth/actions";
 import { INITIAL_AUTH_STATE } from "@/lib/auth/form-state";
 import { FormNotice } from "./FormNotice";
 import { PasswordInput } from "./PasswordInput";
+import { Turnstile } from "./Turnstile";
 import { useFocusOnError } from "./useFocusOnError";
 
 export interface DemoAccount {
@@ -23,10 +24,20 @@ interface LoginFormProps {
   next?: string;
   /** Diisi hanya pada mode demo. */
   demo?: { password: string; accounts: readonly DemoAccount[] };
+  /** Site key Cloudflare Turnstile; diisi hanya pada mode Supabase bila CAPTCHA dipasang. */
+  captchaSiteKey?: string;
 }
 
-export function LoginForm({ next, demo }: LoginFormProps) {
+export function LoginForm({ next, demo, captchaSiteKey }: LoginFormProps) {
   const [state, formAction, pending] = useActionState(masuk, INITIAL_AUTH_STATE);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [ulangCaptcha, setUlangCaptcha] = useState(0);
+  const menungguCaptcha = Boolean(captchaSiteKey) && !captchaToken;
+  // Token Turnstile hanya berlaku sekali: setiap pengiriman meminta token baru untuk percobaan berikutnya.
+  const kirim = (formData: FormData) => {
+    formAction(formData);
+    if (captchaSiteKey) setUlangCaptcha((n) => n + 1);
+  };
   const formRef = useRef<HTMLFormElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   useFocusOnError(state, formRef, noticeRef);
@@ -34,7 +45,7 @@ export function LoginForm({ next, demo }: LoginFormProps) {
 
   return (
     <div className="flex flex-col gap-5">
-      <form ref={formRef} action={formAction} noValidate aria-describedby={state.status === "error" ? "galat-masuk" : undefined}>
+      <form ref={formRef} action={kirim} noValidate aria-describedby={state.status === "error" ? "galat-masuk" : undefined}>
         <FieldGroup className="gap-4">
           {state.status === "error" && state.message ? (
             <FormNotice ref={noticeRef} tone="danger">
@@ -81,7 +92,14 @@ export function LoginForm({ next, demo }: LoginFormProps) {
             />
             {errors.password ? <FieldError id="password-galat">{errors.password}</FieldError> : null}
           </Field>
-          <Button type="submit" size="lg" className="mt-1 w-full" disabled={pending}>
+          {captchaSiteKey ? <Turnstile siteKey={captchaSiteKey} aksi="masuk" ulang={ulangCaptcha} onToken={setCaptchaToken} /> : null}
+          <Button
+            type="submit"
+            size="lg"
+            className="mt-1 w-full"
+            disabled={pending || menungguCaptcha}
+            aria-describedby={captchaSiteKey ? "captcha-status" : undefined}
+          >
             {pending ? <Spinner aria-hidden="true" /> : <LogIn aria-hidden="true" />}
             {pending ? "Memeriksa…" : "Masuk"}
           </Button>

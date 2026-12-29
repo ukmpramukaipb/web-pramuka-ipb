@@ -245,6 +245,9 @@ export const demoRapat = defineDemoCollection<DemoRapat>("rapat", () => {
     diterbitkanPada: new Date(bph.mulai.getTime() + 2 * HARI),
     diubahOleh: SEKRETARIS_ID,
     diubahPada: new Date(bph.mulai.getTime() + 3 * HARI),
+    lampiranPath: null,
+    lampiranNama: null,
+    lampiranUkuran: null,
   };
   risalah.push(rbph);
   risalahVersi.push(
@@ -297,6 +300,9 @@ export const demoRapat = defineDemoCollection<DemoRapat>("rapat", () => {
     diterbitkanPada: null,
     diubahOleh: SEKRETARIS_ID,
     diubahPada: new Date(pimpinan.mulai.getTime() + 3 * 60 * MENIT),
+    lampiranPath: null,
+    lampiranNama: null,
+    lampiranUkuran: null,
   });
 
   // ---- Mendatang ----

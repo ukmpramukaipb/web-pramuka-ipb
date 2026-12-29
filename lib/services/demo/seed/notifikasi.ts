@@ -7,7 +7,7 @@ export interface DemoNotifikasi {
   notifikasi: NotifikasiRecord[];
   outbox: OutboxRecord[];
   preferensi: PreferensiRecord[];
-  /** Email yang "terkirim" pada mode demo (tanpa RESEND_API_KEY), terbaru di akhir. */
+  /** Email yang "terkirim" pada mode demo (tanpa BREVO_API_KEY dan RESEND_API_KEY), terbaru di akhir. */
   emailTerkirim: { ke: string; subjek: string; waktu: Date }[];
 }
 

@@ -120,6 +120,12 @@ export const risalahRapat = pgTable("risalah_rapat", {
   diterbitkanPada: tstz("diterbitkan_pada"),
   diubahOleh: uuid("diubah_oleh").references(() => appUser.id, { onDelete: "set null" }),
   diubahPada: tstz("diubah_pada").notNull().defaultNow(),
+  /** Berkas notulensi opsional (bucket privat `dokumen`, awalan `notulensi/<rapatId>/`). */
+  lampiranPath: text("lampiran_path"),
+  /** Nama asli berkas yang sudah dibersihkan, untuk ditampilkan. */
+  lampiranNama: text("lampiran_nama"),
+  /** Ukuran berkas dalam byte. */
+  lampiranUkuran: integer("lampiran_ukuran"),
 });
 
 /** Snapshot setiap versi Risalah_Rapat (Req 9.4). */

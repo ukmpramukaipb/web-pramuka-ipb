@@ -100,6 +100,9 @@ const LAINNYA: Profil[] = [
   { nama: "Wahyu Nugraha", jk: "L", jenjang: "calon_pandega", angkatan: 2023, bidang: "huminfo", tamu: "2023-10-07", calon: "2024-03-09", daftarUlang: true },
 ];
 
+/** Calon Pandega yang diusulkan dilantik Pandega di Persetujuan Pembina; SKU-nya sudah lengkap. */
+const DIUSULKAN_PANDEGA = new Set(["Galih Ramadhan", "Bayu Anggara", "Anisa Fitriani"]);
+
 const pad = (n: number, w: number) => String(n).padStart(w, "0");
 
 function nimUntuk(i: number, angkatan: number, fak: (typeof FAKULTAS)[number]): string {
@@ -169,13 +172,15 @@ export const demoAnggota = defineDemoCollection<DemoAnggota>("anggota", () => {
       riwayatJenjang.push({ id: demoId(0x101, ++rj), anggotaId: p.id, jenjangLama: lama, jenjangBaru: baru, tanggal, diubahOleh: SEKRETARIS_ID, createdAt: new Date(`${tanggal}T10:00:00+07:00`) });
     }
 
-    // Progres SKU: Pandega lengkap; Calon sebagian; Tamu baru mulai.
+    // Progres SKU: Pandega (dan Calon yang diusulkan dilantik) lengkap; Calon lain sebagian; Tamu baru mulai.
+    // Jarak 14 hari per butir: 24 butir selesai sebelum tanggal pelantikan Pandega tiap profil.
     const tanggalDasar = p.calon ?? p.tamu;
     if (status === "pendaftar" || !tanggalDasar) return;
-    const jumlahSku = p.jenjang === "pandega" ? BUTIR_SKU.length : p.jenjang === "calon_pandega" ? 3 + ((i * 5) % 9) : i % 3;
+    const skuLengkap = p.jenjang === "pandega" || DIUSULKAN_PANDEGA.has(p.nama);
+    const jumlahSku = skuLengkap ? BUTIR_SKU.length : p.jenjang === "calon_pandega" ? 3 + ((i * 5) % 9) : i % 3;
     for (let b = 0; b < jumlahSku; b++) {
       const sah = new Date(`${tanggalDasar}T00:00:00Z`);
-      sah.setUTCDate(sah.getUTCDate() + 21 * (b + 1));
+      sah.setUTCDate(sah.getUTCDate() + 14 * (b + 1));
       progres.push({ id: demoId(0x102, ++pg), anggotaId: p.id, jenis: "sku", butir: BUTIR_SKU[b]!, tanggalSah: sah.toISOString().slice(0, 10), disahkanOleh: ADAT_ID });
     }
     const jumlahSkk = p.jenjang === "pandega" ? 2 + (i % 3) : p.jenjang === "calon_pandega" ? i % 3 : 0;
@@ -214,7 +219,7 @@ export const demoAnggota = defineDemoCollection<DemoAnggota>("anggota", () => {
     createdAt: lalu(v.hariLalu),
   });
   const persetujuan: PersetujuanRecord[] = [
-    ps(1, { anggota: "Galih Ramadhan", jenis: "pelantikan_pandega", alasan: "Telah menuntaskan 12 butir SKU dan 2 SKK, aktif di Rumah Tangga, kehadiran latihan di atas 85%. Diusulkan dilantik pada Musyawarah Racana akhir periode.", oleh: KETUA_ID, hariLalu: 4 }),
+    ps(1, { anggota: "Galih Ramadhan", jenis: "pelantikan_pandega", alasan: `Telah menuntaskan ${BUTIR_SKU.length} butir SKU dan 2 SKK, aktif di Rumah Tangga, kehadiran latihan di atas 85%. Diusulkan dilantik pada Musyawarah Racana akhir periode.`, oleh: KETUA_ID, hariLalu: 4 }),
     ps(2, { anggota: "Bayu Anggara", jenis: "pelantikan_pandega", alasan: "SKU lengkap, menjadi delegasi Racana ke Jambore Nasional, dan memimpin Sie Logistik Bakti Desa dengan baik.", oleh: KETUA_ID, hariLalu: 4 }),
     ps(3, { anggota: "Anisa Fitriani", jenis: "pelantikan_pandega", alasan: "Seluruh butir SKU disahkan Pemangku Adat; aktif sebagai Sie Dokumentasi tiga kegiatan berturut-turut.", oleh: KETUA_ID, hariLalu: 3 }),
     ps(4, { anggota: "Taufik Hidayat", jenis: "pemberhentian", alasan: "Telah menerima dua surat peringatan (22 Agustus dan 24 Oktober), tidak menjawab pesan dan telepon pengurus selama dua bulan. Pemangku Adat dan Dewan Racana mengusulkan pemberhentian.", oleh: ADAT_ID, hariLalu: 2 }),

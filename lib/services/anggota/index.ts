@@ -11,7 +11,7 @@ import { authorize } from "@/lib/authz/guard";
 import { grantFor } from "@/lib/authz/permissions";
 import type { SessionUser } from "@/lib/authz/types";
 import { exportAnggotaCSV, importAnggotaCSV, type RowError } from "@/lib/domain/csv";
-import { kolomPelantikan, LABEL_JENJANG, labelMasaJenjang, type LabelMasa } from "@/lib/domain/jenjang";
+import { BUTIR_SKU, kolomPelantikan, LABEL_JENJANG, labelMasaJenjang, type LabelMasa } from "@/lib/domain/jenjang";
 import { kirimNotifikasi } from "@/lib/notif";
 import type { DataAnggota, Jenjang, Racana, StatusAnggota } from "@/lib/validation/anggota";
 import { HEADER_ANGGOTA } from "@/lib/validation/anggota";
@@ -339,6 +339,12 @@ export async function ubahJenjang(user: Actor, input: unknown) {
 
 /* ---------------- SKU/SKK, daftar ulang, alumni ---------------- */
 
+/** Judul notifikasi pendek (juga subjek email): butir SKU disebut nomornya, teks lengkapnya di isi. */
+function judulPengesahan(jenis: "sku" | "skk", butir: string): string {
+  if (jenis === "skk") return `SKK disahkan: ${butir}`;
+  const nomor = BUTIR_SKU.indexOf(butir) + 1;
+  return nomor > 0 ? `SKU butir ${nomor} disahkan` : "SKU disahkan";
+}
 export async function sahkanButir(user: Actor, input: unknown) {
   await authorize(user, "anggota.sku");
   const v = parseInput(sahkanButirSchema, input);
@@ -352,7 +358,7 @@ export async function sahkanButir(user: Actor, input: unknown) {
     await u.audit({ pelakuId: user.id, aksi: "sku_skk_disahkan", entitas: "progres_sku_skk", entitasId: rec.id, sebelum, sesudah: rec });
     if (a.userId) {
       await kirimNotifikasi(
-        { userIds: [a.userId], kategori: "sistem", judul: `${v.jenis.toUpperCase()} disahkan: ${v.butir}`, isi: null, tautan: "/anggota/sku-skk" },
+        { userIds: [a.userId], kategori: "sistem", judul: judulPengesahan(v.jenis, v.butir), isi: v.butir, tautan: "/anggota/sku-skk" },
         { db: u.db },
       );
     }

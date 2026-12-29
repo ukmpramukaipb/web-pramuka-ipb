@@ -7,6 +7,7 @@ import path from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { alamatEmailFrom, konfigurasiEmail } from "@/lib/notif/email";
 import { emailBelumDiatur, langkahOutbox, PESAN_EMAIL_BELUM_DIATUR } from "@/lib/notif/outbox";
+import type { PenyediaEmail } from "@/lib/notif/types";
 import { ringkasLangkah } from "@/lib/services/sistem";
 import { slugJudul, uraiMarkdown } from "@/lib/services/sistem/panduan";
 import {
@@ -24,6 +25,8 @@ import {
   PANDUAN,
   ringkasTingkat,
   sumberPemicu,
+  uraianEmailUji,
+  uraianPenyedia,
 } from "@/lib/services/sistem/types";
 import { bacaZip, buatZip, crc32 } from "@/lib/services/sistem/zip";
 
@@ -93,11 +96,41 @@ describe("cadangan, mode, email, antrean, storage", () => {
   });
 
   it("email tanpa kunci: merah di mode db, keterangan di mode demo; pengirim bawaan = kuning", () => {
-    const dasar = { kunciTerisi: false, pengirim: "x@y.id", pengirimBawaan: false, pengirimValid: true };
-    expect(nilaiEmail({ ...dasar, dataMode: "db" }, undefined).tingkat).toBe("masalah");
+    const dasar = { kunciTerisi: false, penyedia: [] as PenyediaEmail[], pengirim: "x@y.id", pengirimBawaan: false, pengirimValid: true };
+    const aktif = { ...dasar, kunciTerisi: true, penyedia: ["brevo", "resend"] as PenyediaEmail[] };
+    const kosong = nilaiEmail({ ...dasar, dataMode: "db" }, undefined);
+    expect(kosong.tingkat).toBe("masalah");
+    expect(kosong.ringkasan).toMatch(/BREVO_API_KEY dan RESEND_API_KEY kosong/);
+    expect(kosong.tindakan).toMatch(/BREVO_API_KEY, RESEND_API_KEY, dan EMAIL_FROM/);
     expect(nilaiEmail({ ...dasar, dataMode: "demo" }, undefined).tingkat).toBe("info");
-    expect(nilaiEmail({ ...dasar, kunciTerisi: true, pengirimBawaan: true, dataMode: "db" }, undefined).tingkat).toBe("perhatian");
-    expect(nilaiEmail({ ...dasar, kunciTerisi: true, dataMode: "db" }, undefined).tingkat).toBe("baik");
+    expect(nilaiEmail({ ...aktif, pengirimBawaan: true, dataMode: "db" }, undefined).tingkat).toBe("perhatian");
+    const baik = nilaiEmail({ ...aktif, dataMode: "db" }, undefined);
+    expect(baik.tingkat).toBe("baik");
+    expect(baik.ringkasan).toMatch(/^Email dikirim lewat Brevo \(utama\), Resend \(cadangan\) dari x@y\.id\./);
+    expect(nilaiEmail({ ...aktif, penyedia: ["resend"], dataMode: "db" }, undefined).ringkasan).toMatch(/^Email dikirim lewat Resend dari/);
+  });
+
+  it("email uji lewat cadangan = kuning 'Memakai cadangan' dengan galat Brevo dan tautan panduan", () => {
+    const k = { kunciTerisi: true, penyedia: ["brevo", "resend"] as PenyediaEmail[], pengirim: "x@y.id", pengirimBawaan: false, pengirimValid: true, dataMode: "db" as const };
+    const uji = { waktu: NOW.toISOString(), ke: "admin@pramukaipb.or.id", ok: true };
+    const cadangan = nilaiEmail(k, { ...uji, pesan: "Terkirim lewat Resend (cadangan) karena Brevo gagal.", penyedia: "resend", galatUtama: "Brevo: Key not found (HTTP 401)" });
+    expect(cadangan).toMatchObject({ tingkat: "perhatian", label: "Memakai cadangan", panduan: PANDUAN.layananEmail });
+    expect(cadangan.ringkasan).toMatch(/terkirim lewat Resend \(cadangan, 100 email per hari\) karena Brevo gagal: Key not found \(HTTP 401\)$/);
+    expect(nilaiEmail(k, { ...uji, pesan: "Terkirim lewat Brevo.", penyedia: "brevo" }).tingkat).toBe("baik");
+    // Catatan email uji lama (sebelum ada Brevo) tetap terbaca.
+    expect(nilaiEmail(k, { ...uji, pesan: "Terkirim ke Resend." }).tingkat).toBe("baik");
+  });
+
+  it("teks Status Sistem untuk layanan email dan email uji", () => {
+    expect(uraianPenyedia([])).toBe("belum diatur");
+    expect(uraianPenyedia(["brevo", "resend"])).toBe("Brevo (utama), Resend (cadangan)");
+    expect(uraianPenyedia(["brevo"])).toBe("Brevo (tanpa cadangan)");
+    expect(uraianPenyedia(["resend"])).toBe("Resend");
+    const uji = { waktu: NOW.toISOString(), ke: "a@b.id", pesan: "x" };
+    expect(uraianEmailUji({ ...uji, ok: true, penyedia: "brevo" })).toBe("terkirim lewat Brevo");
+    expect(uraianEmailUji({ ...uji, ok: true, penyedia: "resend", galatUtama: "Brevo: x" })).toBe("terkirim lewat Resend (cadangan, karena Brevo gagal)");
+    expect(uraianEmailUji({ ...uji, ok: true })).toBe("terkirim");
+    expect(uraianEmailUji({ ...uji, ok: false, pesan: "Brevo: Key not found (HTTP 401)" })).toBe("Brevo: Key not found (HTTP 401)");
   });
 
   it("antrean: gagal = merah; tertahan > 2 jam = kuning", () => {
@@ -135,14 +168,19 @@ describe("EMAIL_FROM dan status email jujur", () => {
   });
 
   it("konfigurasiEmail: tanpa kunci tidak siap; EMAIL_FROM kosong memakai pengirim bawaan", () => {
+    vi.stubEnv("BREVO_API_KEY", "");
     vi.stubEnv("RESEND_API_KEY", "");
     vi.stubEnv("EMAIL_FROM", "");
-    expect(konfigurasiEmail()).toMatchObject({ kunciTerisi: false, pengirimBawaan: true, pengirimValid: true, siap: false });
+    expect(konfigurasiEmail()).toMatchObject({ kunciTerisi: false, penyedia: [], pengirimBawaan: true, pengirimValid: true, siap: false });
     vi.stubEnv("RESEND_API_KEY", "re_uji");
     vi.stubEnv("EMAIL_FROM", "bukan email");
-    expect(konfigurasiEmail()).toMatchObject({ kunciTerisi: true, pengirimBawaan: false, pengirimValid: false, siap: false });
+    expect(konfigurasiEmail()).toMatchObject({ kunciTerisi: true, penyedia: ["resend"], pengirimBawaan: false, pengirimValid: false, siap: false });
     vi.stubEnv("EMAIL_FROM", "Pramuka IPB <a@pramuka.id>");
     expect(konfigurasiEmail().siap).toBe(true);
+    vi.stubEnv("BREVO_API_KEY", "xkeysib-uji");
+    expect(konfigurasiEmail()).toMatchObject({ kunciTerisi: true, penyedia: ["brevo", "resend"], siap: true });
+    vi.stubEnv("RESEND_API_KEY", "");
+    expect(konfigurasiEmail()).toMatchObject({ kunciTerisi: true, penyedia: ["brevo"], siap: true });
   });
 
   it("kegagalan permanen langsung berstatus gagal tanpa percobaan ulang", () => {

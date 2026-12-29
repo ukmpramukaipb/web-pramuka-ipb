@@ -22,7 +22,7 @@ import type { BidangRecord } from "../organisasi/types";
 import { withTransaction } from "../tx";
 import { hitungPesertaWajib, petaAnggota, userIdsDariAnggota } from "./konteks";
 import { rapatRepo } from "./repo";
-import type { PresensiRecord, RapatRecord, StatusRapat } from "./types";
+import type { PresensiRecord, RapatRecord, RisalahRecord, StatusRapat } from "./types";
 
 export * from "./types";
 
@@ -48,6 +48,16 @@ export function bolehKelolaSesi(user: Actor, r: Pick<RapatRecord, "bidangId" | "
 /** Penyelenggara boleh melihat rincian rapat bila berwenang mengelola rapat atau sesi presensinya. */
 export function bolehLihatRapat(user: Actor, r: Pick<RapatRecord, "bidangId" | "kegiatanId">): boolean {
   return bolehKelolaRapat(user, r) || bolehKelolaSesi(user, r);
+}
+
+/**
+ * Hak membuka lampiran notulensi Risalah_Rapat: pengelola rapat kapan pun; Peserta_Wajib hanya setelah risalah
+ * terbit (aturan yang sama dengan tampilan risalah di Portal Anggota, `detailRapatAnggota`).
+ */
+export function bolehBukaNotulensi(user: Actor, r: Pick<RapatRecord, "bidangId" | "kegiatanId">, risalah: Pick<RisalahRecord, "diterbitkan"> | null, pesertaIds: readonly string[]): boolean {
+  if (bolehKelolaRapat(user, r)) return true;
+  if (!risalah?.diterbitkan || !user.anggotaId) return false;
+  return can(user, "presensi.diri", { anggotaId: user.anggotaId }) && pesertaIds.includes(user.anggotaId);
 }
 
 /** Bulan kalender `YYYY-MM` (WIB); nilai tidak valid → bulan ini. */
@@ -192,7 +202,14 @@ export async function detailRapat(user: Actor, id: string) {
     rapat: item!,
     peserta: baris,
     izin: izin.map((i) => ({ ...i, anggotaNama: anggota.get(i.anggotaId)?.nama ?? "Anggota" })),
-    risalah: risalah ? { diterbitkan: risalah.diterbitkan, versi: risalah.versi } : null,
+    risalah: risalah
+      ? {
+          diterbitkan: risalah.diterbitkan,
+          versi: risalah.versi,
+          // Hanya bila pengguna boleh membukanya (penyelenggara sesi yang bukan pengelola tidak diberi tautan yang akan ditolak).
+          lampiran: risalah.lampiranPath && bolehBukaNotulensi(user, r, risalah, pesertaIds) ? { nama: risalah.lampiranNama ?? "notulensi", ukuran: risalah.lampiranUkuran } : null,
+        }
+      : null,
     jumlahTugas: tugas.length,
     pembuatNama: (await organisasiRepo().getAkun(r.dibuatOleh))?.nama ?? null,
   };

@@ -8,6 +8,7 @@
  *
  * Modul ini murni membaca `process.env`; aman dipakai di middleware, server, dan build.
  */
+import { siteKeyTurnstileValid } from "@/lib/auth/captcha";
 export type AuthMode = "supabase" | "demo" | "unconfigured";
 
 export function supabaseUrl(): string | undefined {
@@ -58,4 +59,14 @@ export function presensiSecret(): string {
 /** Origin aplikasi untuk tautan email (reset sandi). */
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000").replace(/\/$/, "");
+}
+
+/**
+ * Site key Cloudflare Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`) untuk CAPTCHA formulir Masuk dan Lupa sandi.
+ * Hanya pada mode Supabase; kosong atau tidak valid = tanpa CAPTCHA. Lihat lib/auth/captcha.ts.
+ */
+export function turnstileSiteKey(): string | undefined {
+  if (authMode() !== "supabase") return undefined;
+  const nilai = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim();
+  return siteKeyTurnstileValid(nilai) ? nilai : undefined;
 }

@@ -15,6 +15,7 @@ import { PESAN_GALAT_UMUM, terjemahkanGalatAuth } from "@/lib/supabase/galat";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { firstFieldErrors, forgotPasswordSchema, LOGIN_GENERIC_ERROR, loginSchema, resetPasswordSchema } from "@/lib/validation/auth";
 import { alamatKlien, ATURAN, kunciBatas, menitTunggu, nilaiBatas } from "./batas";
+import { galatCaptcha, PESAN_CAPTCHA, tokenCaptcha } from "./captcha";
 import { penyimpanBatas } from "./batas-store";
 import { DEMO_PASSWORD, findDemoUserByEmail, findDemoUserById } from "./demo-users";
 import type { AuthFormState } from "./form-state";
@@ -111,7 +112,13 @@ export async function masuk(_prev: AuthFormState, formData: FormData): Promise<A
     }
   } else {
     const supabase = await createSupabaseServerClient();
-    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    const captchaToken = tokenCaptcha(formData);
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password, options: captchaToken ? { captchaToken } : undefined });
+    if (galatCaptcha(error)) {
+      // CAPTCHA ditolak sebelum kata sandi diperiksa: bukan tebakan sandi, jadi tidak dihitung gagal.
+      await Promise.all([store.hapus(akun.id), store.hapus(jaringan.id)]);
+      return { status: "error", message: PESAN_CAPTCHA, email };
+    }
     if (galatBatasSupabase(error)) {
       // Batas Supabase (dihitung per alamat server), bukan kesalahan pengguna: jangan dihitung gagal.
       console.error("[auth] signInWithPassword dibatasi Supabase", error?.message);
@@ -220,7 +227,13 @@ export async function mintaResetSandi(_prev: AuthFormState, formData: FormData):
 
   const supabase = await createSupabaseServerClient();
   // Masa berlaku 60 menit & sekali pakai ditegakkan Supabase Auth (Email OTP expiry = 3600 dtk, lihat README).
-  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/konfirmasi?next=/reset-sandi` });
+  const captchaToken = tokenCaptcha(formData);
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${siteUrl()}/auth/konfirmasi?next=/reset-sandi`, captchaToken });
+  if (galatCaptcha(error)) {
+    // Tidak berkaitan dengan email yang diminta, jadi aman ditampilkan; tidak dihitung pada batas permintaan.
+    await Promise.all([store.hapus(perEmail.id), store.hapus(perJaringan.id)]);
+    return { status: "error", message: PESAN_CAPTCHA, email };
+  }
   if (error) console.error("[auth] resetPasswordForEmail gagal", error.message);
   return { status: "success", message: RESET_SENT, email };
 }

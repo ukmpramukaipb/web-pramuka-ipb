@@ -3,6 +3,7 @@
  * dan aturan penilaian "lampu" (baik / perhatian / masalah / info) dalam bahasa awam.
  * Tidak ada akses data di sini sehingga aturan dapat diuji langsung.
  */
+import { NAMA_PENYEDIA_EMAIL, type PenyediaEmail } from "@/lib/notif/types";
 
 /** Kunci baris `pengaturan_sistem` tempat seluruh catatan Status Sistem disimpan (tanpa migrasi). */
 export const KUNCI_STATUS_SISTEM = "status_sistem";
@@ -40,6 +41,10 @@ export interface CatatanEmailUji {
   ke: string;
   ok: boolean;
   pesan: string;
+  /** Layanan yang mengirim email uji (catatan lama tidak punya). */
+  penyedia?: PenyediaEmail;
+  /** Terisi bila Brevo gagal sehingga email uji dikirim lewat Resend (cadangan): galat Brevo, dipotong. */
+  galatUtama?: string;
 }
 
 /**
@@ -76,6 +81,7 @@ export const PANDUAN = {
   situsMati: "situs-tidak-bisa-dibuka",
   supabaseDijeda: "proyek-supabase-dijeda",
   email: "email-tidak-sampai",
+  layananEmail: "layanan-email-brevo-dan-resend",
   storage: "penyimpanan-berkas-penuh",
   cronTidakJalan: "tugas-terjadwal-tidak-berjalan",
   pemicu: "pemicu-15-menit-untuk-pengingat-dan-email",
@@ -169,10 +175,26 @@ export function nilaiDatabase(dataMode: "db" | "demo", ping: HasilPing): Penilai
 
 export interface KonteksEmail {
   kunciTerisi: boolean;
+  /** Layanan yang kuncinya terisi, urut prioritas (Brevo utama, Resend cadangan). */
+  penyedia: readonly PenyediaEmail[];
   pengirim: string;
   pengirimBawaan: boolean;
   pengirimValid: boolean;
   dataMode: "db" | "demo";
+}
+
+/** Layanan email yang terpasang dalam bahasa awam, mis. "Brevo (utama), Resend (cadangan)". */
+export function uraianPenyedia(penyedia: readonly PenyediaEmail[]): string {
+  if (penyedia.length === 0) return "belum diatur";
+  if (penyedia.length === 1) return penyedia[0] === "brevo" ? "Brevo (tanpa cadangan)" : NAMA_PENYEDIA_EMAIL[penyedia[0]!];
+  return penyedia.map((x, i) => `${NAMA_PENYEDIA_EMAIL[x]} (${i === 0 ? "utama" : "cadangan"})`).join(", ");
+}
+
+/** Hasil email uji dalam satu frasa, mis. "terkirim lewat Resend (cadangan)". */
+export function uraianEmailUji(uji: CatatanEmailUji): string {
+  if (!uji.ok) return uji.pesan;
+  if (!uji.penyedia) return "terkirim";
+  return `terkirim lewat ${NAMA_PENYEDIA_EMAIL[uji.penyedia]}${uji.galatUtama ? " (cadangan, karena Brevo gagal)" : ""}`;
 }
 
 export function nilaiEmail(k: KonteksEmail, uji: CatatanEmailUji | undefined): Penilaian {
@@ -180,8 +202,8 @@ export function nilaiEmail(k: KonteksEmail, uji: CatatanEmailUji | undefined): P
     return p(
       k.dataMode === "db" ? "masalah" : "info",
       "Belum diatur",
-      "Email tidak dikirim karena RESEND_API_KEY kosong. Notifikasi di dalam aplikasi tetap berjalan; email yang tertunda ditandai \"tidak dikirim\".",
-      k.dataMode === "db" ? "Buat kunci API di Resend lalu isi RESEND_API_KEY dan EMAIL_FROM di Vercel, kemudian deploy ulang." : undefined,
+      "Email tidak dikirim karena BREVO_API_KEY dan RESEND_API_KEY kosong. Notifikasi di dalam aplikasi tetap berjalan; email yang tertunda ditandai \"tidak dikirim\".",
+      k.dataMode === "db" ? "Buat kunci API di Brevo (utama) dan Resend (cadangan), isi BREVO_API_KEY, RESEND_API_KEY, dan EMAIL_FROM di Vercel, kemudian deploy ulang." : undefined,
       PANDUAN.email,
     );
   }
@@ -189,18 +211,27 @@ export function nilaiEmail(k: KonteksEmail, uji: CatatanEmailUji | undefined): P
     return p("masalah", "Pengirim salah", `Format EMAIL_FROM tidak valid: "${k.pengirim}". Contoh yang benar: Pramuka IPB <notifikasi@domain-anda.id>.`, "Perbaiki EMAIL_FROM di Vercel lalu deploy ulang.", PANDUAN.email);
   }
   if (uji && !uji.ok) {
-    return p("masalah", "Uji gagal", `Email uji terakhir ke ${uji.ke} gagal: ${uji.pesan}`, "Periksa domain pengirim di Resend (status Verified) dan kunci API.", PANDUAN.email);
+    return p("masalah", "Uji gagal", `Email uji terakhir ke ${uji.ke} gagal: ${uji.pesan}`, "Periksa kunci API dan domain pengirim di Brevo dan Resend (domain harus terautentikasi atau Verified).", PANDUAN.email);
+  }
+  if (uji?.ok && uji.galatUtama) {
+    return p(
+      "perhatian",
+      "Memakai cadangan",
+      `Email uji terakhir ke ${uji.ke} terkirim lewat Resend (cadangan, 100 email per hari) karena Brevo gagal: ${uji.galatUtama.replace(/^Brevo:\s*/, "")}`,
+      "Periksa Brevo: kunci API, kuota harian, pembatasan IP, dan domain pengirim. Setelah diperbaiki, kirim email uji lagi.",
+      PANDUAN.layananEmail,
+    );
   }
   if (k.pengirimBawaan) {
     return p(
       "perhatian",
       "Pengirim bawaan",
-      `EMAIL_FROM kosong, jadi email dikirim dari ${k.pengirim}. Alamat ini hanya diterima Resend bila domainnya sudah diverifikasi di akun Resend organisasi.`,
-      "Isi EMAIL_FROM dengan alamat di domain yang sudah diverifikasi di Resend, lalu kirim email uji.",
+      `EMAIL_FROM kosong, jadi email dikirim dari ${k.pengirim}. Alamat ini hanya diterima bila domainnya sudah diverifikasi di akun Brevo atau Resend organisasi.`,
+      "Isi EMAIL_FROM dengan alamat di domain yang sudah diverifikasi di Brevo dan Resend, lalu kirim email uji.",
       PANDUAN.email,
     );
   }
-  return p("baik", "Aktif", `Email dikirim lewat Resend dari ${k.pengirim}.${uji ? "" : " Kirim email uji untuk memastikan email sampai."}`);
+  return p("baik", "Aktif", `Email dikirim lewat ${uraianPenyedia(k.penyedia)} dari ${k.pengirim}.${uji ? "" : " Kirim email uji untuk memastikan email sampai."}`);
 }
 
 export interface KonteksJob {
@@ -277,7 +308,7 @@ export interface KonteksOutbox {
 
 export function nilaiOutbox(k: KonteksOutbox, now: Date): Penilaian {
   if (k.gagal > 0) {
-    return p("masalah", `${k.gagal} gagal`, `${k.gagal} email gagal terkirim setelah 4 kali mencoba.`, "Periksa alamat penerima dan pengaturan Resend, lalu tekan Coba kirim ulang.", PANDUAN.email);
+    return p("masalah", `${k.gagal} gagal`, `${k.gagal} email gagal terkirim setelah 4 kali mencoba.`, "Periksa alamat penerima dan pengaturan layanan email (Brevo dan Resend), lalu tekan Coba kirim ulang.", PANDUAN.email);
   }
   if (k.menungguTertua && now.getTime() - k.menungguTertua.getTime() > BATAS_ANTREAN_MS) {
     return p(

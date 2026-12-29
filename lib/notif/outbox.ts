@@ -3,7 +3,7 @@
  * jeda bertambah; setelah percobaan ulang ketiga gagal → status `gagal` (kegagalan akhir dicatat).
  * Kegagalan permanen (mis. email belum diatur) langsung berstatus `gagal` tanpa percobaan ulang.
  */
-import type { OutboxRecord } from "./types";
+import type { OutboxRecord, PenyediaEmail } from "./types";
 
 export const MAKS_PERCOBAAN_ULANG = 3;
 
@@ -12,7 +12,7 @@ export const JEDA_RETRY_MS = [60_000, 5 * 60_000, 15 * 60_000] as const;
 
 /**
  * Teks galat outbox untuk email yang tidak dikirim karena layanan email belum diatur
- * (`RESEND_API_KEY` kosong). Dipakai juga untuk mengenali entri ini di halaman Status Sistem.
+ * (`BREVO_API_KEY` dan `RESEND_API_KEY` kosong). Dipakai juga untuk mengenali entri ini di halaman Status Sistem.
  */
 export const PESAN_EMAIL_BELUM_DIATUR = "Tidak dikirim: email belum diatur";
 
@@ -23,9 +23,11 @@ export function jedaRetry(percobaanUlangKe: number): number {
 
 /**
  * Hasil satu percobaan kirim. `permanen` = mencoba ulang tidak akan berhasil sampai konfigurasi
- * diperbaiki (mis. kunci API kosong), sehingga entri langsung ditandai gagal.
+ * atau data diperbaiki (mis. kunci API kosong, alamat penerima ditolak), sehingga entri langsung
+ * ditandai gagal. Bila berhasil, `penyedia` menyebut layanan yang mengirim; `galatUtama` terisi
+ * bila layanan utama (Brevo) gagal dan email dikirim lewat cadangan (Resend).
  */
-export type HasilKirim = { ok: true } | { ok: false; error: string; permanen?: boolean };
+export type HasilKirim = { ok: true; penyedia?: PenyediaEmail; galatUtama?: string } | { ok: false; error: string; permanen?: boolean };
 
 /** true bila galat outbox berarti "tidak dikirim karena email belum diatur", bukan kegagalan kirim. */
 export function emailBelumDiatur(errorTerakhir: string | null | undefined): boolean {

@@ -99,9 +99,32 @@ export const butirTindakLanjutSchema = z.object({
   tenggat: teks.regex(TANGGAL, "Isi tenggat dengan format YYYY-MM-DD"),
 });
 
+/** Kotak centang/Switch FormData: "on" (atau "true"/"1") = dicentang; tidak terkirim = tidak. */
+const centang = z
+  .union([z.literal("on"), z.literal("true"), z.literal("1"), z.literal("")])
+  .optional()
+  .transform((v) => v === "on" || v === "true" || v === "1");
+
+export const PESAN_RISALAH_KOSONG = "Tulis isi risalah atau lampirkan berkas notulensi.";
+
+/**
+ * Risalah boleh berupa teks saja, berkas notulensi saja, atau keduanya. `adaLampiran` = lampiran yang tersisa
+ * setelah disimpan (berkas baru, atau berkas lama yang tidak dihapus). Tanpa lampiran, teks minimal 10 karakter.
+ * Mengembalikan pesan galat untuk field `isi`, atau null bila sah.
+ */
+export function periksaIsiRisalah(isi: string, adaLampiran: boolean): string | null {
+  if (adaLampiran) return null;
+  if (isi.trim() === "") return PESAN_RISALAH_KOSONG;
+  if (isi.trim().length < 10) return "Risalah wajib diisi (min. 10 karakter)";
+  return null;
+}
+
 export const risalahSchema = z.object({
   rapatId: uuid,
-  isi: teks.min(10, "Risalah wajib diisi (min. 10 karakter)").max(20000, "Maksimal 20.000 karakter"),
+  /** Boleh kosong bila ada lampiran notulensi; aturan "isi atau lampiran" di `periksaIsiRisalah`. */
+  isi: teks.max(20000, "Maksimal 20.000 karakter").optional().default(""),
+  /** Hapus lampiran notulensi yang ada (diabaikan bila berkas baru ikut dikirim, karena berkas baru menggantikannya). */
+  hapusLampiran: centang,
   /** JSON array butir tindak lanjut BARU; setiap butir menjadi satu Tugas. */
   tindakLanjut: teks
     .optional()
@@ -120,10 +143,7 @@ export const risalahSchema = z.object({
         return z.NEVER;
       }
     }),
-  terbitkan: z
-    .union([z.literal("on"), z.literal("true"), z.literal("1"), z.literal("")])
-    .optional()
-    .transform((v) => v === "on" || v === "true" || v === "1"),
+  terbitkan: centang,
 });
 
 export type RapatBaruInput = z.output<typeof rapatBaruSchema>;

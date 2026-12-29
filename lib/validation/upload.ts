@@ -3,6 +3,10 @@
  * - bukti   : Bukti_Transaksi / bukti izin / bukti iuran — JPG, PNG, PDF ≤ 5 MB (Req 17.7)
  * - dokumen : arsip dokumen — PDF, DOCX, XLSX, PPTX, JPG, PNG ≤ 25 MB (Req 26.6)
  * - desain  : versi desain Huminfo — JPG, PNG, PDF ≤ 25 MB
+ * - inventaris: foto barang inventaris — JPG, PNG ≤ 5 MB (bucket `dokumen`)
+ * - notulensi : lampiran notulensi Risalah_Rapat — PDF, DOCX, JPG, PNG ≤ 4 MB (bucket `dokumen`, awalan
+ *               `notulensi/<rapatId>/`). Dikirim lewat Server Action, jadi tetap di bawah batas badan
+ *               permintaan Vercel (~4,5 MB).
  *
  * Server memverifikasi tipe dari *magic bytes*, bukan dari MIME/ekstensi kiriman klien.
  */
@@ -25,6 +29,8 @@ export const UPLOAD_RULES = {
   desain: { bucket: "desain", maxBytes: 25 * MB, kinds: ["jpg", "png", "pdf"] },
   /** Foto barang inventaris (Req 27.1): disimpan di bucket `dokumen` pada awalan `inventaris/`. */
   inventaris: { bucket: "dokumen", maxBytes: 5 * MB, kinds: ["jpg", "png"] },
+  /** Lampiran notulensi Risalah_Rapat. Jangan dinaikkan di atas 4 MB: Vercel menolak badan permintaan > ~4,5 MB. */
+  notulensi: { bucket: "dokumen", maxBytes: 4 * MB, kinds: ["pdf", "docx", "jpg", "png"] },
 } as const satisfies Record<string, { bucket: string; maxBytes: number; kinds: readonly FileKind[] }>;
 
 export type UploadCategory = keyof typeof UPLOAD_RULES;
@@ -39,6 +45,28 @@ const EXT_TO_KIND: Record<string, FileKind> = { pdf: "pdf", png: "png", jpg: "jp
 export function kindFromFilename(name: string): FileKind | null {
   const ext = name.toLowerCase().split(".").pop() ?? "";
   return EXT_TO_KIND[ext] ?? null;
+}
+
+/**
+ * Nama asli berkas yang aman untuk disimpan dan ditampilkan: tanpa folder, karakter kendali, atau tanda kutip,
+ * spasi dirapikan, paling panjang `maks` karakter dengan ekstensi tetap utuh. Kosong → `cadangan`.
+ */
+export function bersihkanNamaBerkas(nama: string, cadangan = "berkas", maks = 120): string {
+  const dasar = nama.split(/[\\/]/).pop() ?? "";
+  const bersih = dasar
+    .normalize("NFC")
+    .replace(/\s+/g, " ")
+    .replace(/[\u0000-\u001f\u007f-\u009f"<>|*?:]/g, "")
+    .replace(/ {2,}/g, " ")
+    .trim()
+    .replace(/^\.+/, "");
+  if (bersih === "") return cadangan;
+  // Dihitung per code point agar emoji/aksara non-Latin tidak terpotong di tengah.
+  const huruf = Array.from(bersih);
+  if (huruf.length <= maks) return bersih;
+  const titik = bersih.lastIndexOf(".");
+  const ext = titik > 0 && bersih.length - titik <= 6 ? bersih.slice(titik) : "";
+  return `${huruf.slice(0, maks - ext.length).join("").trimEnd()}${ext}`;
 }
 
 /**

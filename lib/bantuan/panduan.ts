@@ -24,7 +24,10 @@ export const PANDUAN: readonly Panduan[] = [
     langkah: [
       { teks: "Buka situs Pramuka IPB, lalu tekan **Masuk** di bagian atas halaman." },
       { teks: "Tulis email yang didaftarkan pengurus untuk Anda, biasanya email IPB." },
-      { teks: "Tulis kata sandi, lalu tekan **Masuk**.", catatan: "Anda langsung dibawa ke portal sesuai Peran Anda." },
+      {
+        teks: "Tulis kata sandi, tunggu kotak pemeriksaan keamanan di atas tombol menampilkan tanda centang, lalu tekan **Masuk**.",
+        catatan: "Biasanya centang muncul sendiri dalam beberapa detik. Anda langsung dibawa ke portal sesuai Peran Anda.",
+      },
       { teks: "Lupa kata sandi? Tekan **Lupa kata sandi?** di bawah kolom kata sandi." },
       { teks: "Tulis email terdaftar, lalu tekan **Kirim tautan pengaturan ulang**." },
       { teks: "Buka email dari Pramuka IPB dan tekan tautannya.", catatan: "Tautan berlaku 60 menit dan hanya bisa dipakai satu kali." },
@@ -226,6 +229,7 @@ export const PANDUAN: readonly Panduan[] = [
       "Peserta yang gagal memindai bisa dicatat dengan tombol **Koreksi** di halaman rapat. Koreksi wajib diberi alasan.",
       "Pengajuan izin peserta diputuskan di **Rapat > Izin** dengan tombol **Setujui** atau **Tolak**.",
       "Risalah ditulis di halaman rapat, bagian **Risalah**.",
+      "Sudah punya notulensi dalam bentuk berkas? Unggah di bagian **Lampiran notulensi** pada editor risalah. Boleh PDF, Word (DOCX), JPG, atau PNG, maksimal 4 MB, termasuk foto notulensi tulisan tangan. Cukup tulis isi risalah atau lampirkan berkasnya, tidak harus keduanya.",
     ],
     kataKunci: ["rapat", "jadwal", "undangan", "qr", "presensi", "absen", "kuorum", "sesi", "notulen", "risalah"],
     terkait: ["presensi-rapat", "mengajukan-izin"],

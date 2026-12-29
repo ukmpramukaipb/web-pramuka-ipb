@@ -1,7 +1,7 @@
 "use client";
 
 import { KeyRound, MailPlus, Settings2, ShieldPlus, UserPlus, UserX, X } from "lucide-react";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { FormNotice } from "@/components/auth/FormNotice";
 import { ActionForm, SelectField, SubmitButton, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
@@ -49,8 +49,9 @@ function IsiTambahPengguna({ e, kandidat, demo }: { e: Record<string, string>; k
           { value: "luar", judul: "Bukan anggota", keterangan: "Pembina atau pengelola aplikasi. Peran diberikan sesudahnya." },
         ]}
       />
+      {/* Kunci berbeda per cabang: kolom Email terkendali (anggota) tidak dipakai ulang sebagai kolom tak terkendali. */}
       {jenis === "anggota" ? (
-        <>
+        <Fragment key="anggota">
           <input type="hidden" name="anggotaId" value={anggotaId ?? ""} />
           <Field data-invalid={e.anggotaId ? true : undefined}>
             <FieldLabel htmlFor="f-anggota">Nama anggota</FieldLabel>
@@ -79,10 +80,13 @@ function IsiTambahPengguna({ e, kandidat, demo }: { e: Record<string, string>; k
             description="Diisi dari buku induk bila ada. Email yang diubah di sini ikut disimpan ke buku induk."
             error={e.email}
           />
-        </>
+        </Fragment>
       ) : (
-        <>
+        <Fragment key="lain">
           <TextField name="nama" label="Nama lengkap" required autoComplete="off" error={e.nama} />
+          {jenis === "baru" ? (
+            <TextField name="nim" label="NIM" placeholder="G6401231045" description="Kosongkan bila bukan mahasiswa IPB." autoCapitalize="characters" spellCheck={false} error={e.nim} />
+          ) : null}
           <TextField name="email" label="Email" type="email" inputMode="email" required placeholder="nama@apps.ipb.ac.id" error={e.email} />
           {jenis === "baru" ? (
             <div className="grid gap-4 sm:grid-cols-2">
@@ -106,7 +110,7 @@ function IsiTambahPengguna({ e, kandidat, demo }: { e: Record<string, string>; k
               />
             </div>
           ) : null}
-        </>
+        </Fragment>
       )}
       <p className="text-sm text-muted-foreground">
         {demo

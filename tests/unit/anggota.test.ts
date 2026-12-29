@@ -6,7 +6,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { findDemoUserByEmail } from "@/lib/auth/demo-users";
 import { ForbiddenError } from "@/lib/authz/can";
 import { demoSessionUser } from "@/lib/authz/session-core";
-import { kolomPelantikan, labelMasaJenjang, LABEL_MASA, tambahBulan } from "@/lib/domain/jenjang";
+import { BUTIR_SKU, kolomPelantikan, labelMasaJenjang, LABEL_MASA, RINCIAN_KEAGAMAAN_SKU, tambahBulan } from "@/lib/domain/jenjang";
+import { sahkanButirSchema } from "@/lib/validation/anggota-form";
 import { AksiDitolakError } from "@/lib/services/errors";
 import { detailAnggota, tanggalPelantikanSaatIni, ubahJenjang } from "@/lib/services/anggota";
 import { anggotaRepo } from "@/lib/services/anggota/repo";
@@ -53,6 +54,41 @@ describe("label masa jenjang (Req 3.3, 3.4)", () => {
     expect(
       tanggalPelantikanSaatIni({ jenjang: "calon_pandega", tglPelantikanTamu: "2024-01-01", tglPelantikanCalon: "2024-06-01", tglPelantikanPandega: null }),
     ).toBe("2024-06-01");
+  });
+});
+
+describe("katalog SKU Pandega (Kepkwarnas 198/2011, Lampiran IV)", () => {
+  it("24 butir unik sesuai urutan resmi, rincian butir 1 untuk lima agama", () => {
+    expect(BUTIR_SKU).toHaveLength(24);
+    expect(new Set(BUTIR_SKU).size).toBe(24);
+    expect(BUTIR_SKU[0]).toBe("Menjalankan syarat keagamaan sesuai agama yang dianut");
+    expect(BUTIR_SKU[18]).toBe("Mengikuti Kursus Pembina Pramuka Mahir Tingkat Dasar (KMD)");
+    expect(BUTIR_SKU[23]).toBe("Melakukan perencanaan dan pengelolaan perkemahan serta pengembaraan selama 3 hari berturut-turut");
+    expect(RINCIAN_KEAGAMAAN_SKU.map((r) => [r.agama, r.butir.length])).toEqual([
+      ["Islam", 7],
+      ["Katolik", 3],
+      ["Protestan", 4],
+      ["Hindu", 8],
+      ["Buddha", 6],
+    ]);
+  });
+
+  it("pengesahan hanya menerima teks butir katalog baru", () => {
+    const dasar = { anggotaId: "00000000-0000-4000-8000-000000000001", jenis: "sku", tanggalSah: "2026-01-10" };
+    expect(sahkanButirSchema.safeParse({ ...dasar, butir: BUTIR_SKU[13] }).success).toBe(true);
+    expect(sahkanButirSchema.safeParse({ ...dasar, butir: "Mengelola perkemahan" }).success).toBe(false);
+  });
+
+  it("data demo: Pandega punya 24 butir SKU, semuanya disahkan sebelum pelantikan Pandega", async () => {
+    resetDemoStore();
+    const pandega = (await anggotaRepo().listAll({ jenjang: "pandega" })).filter((a) => a.tglPelantikanPandega);
+    expect(pandega.length).toBeGreaterThan(0);
+    const progres = await anggotaRepo().progres(pandega.map((a) => a.id));
+    for (const a of pandega) {
+      const sku = progres.filter((p) => p.anggotaId === a.id && p.jenis === "sku");
+      expect(sku.map((p) => p.butir).sort(), a.nama).toEqual([...BUTIR_SKU].sort());
+      for (const p of sku) expect(p.tanggalSah! < a.tglPelantikanPandega!, `${a.nama}: ${p.tanggalSah}`).toBe(true);
+    }
   });
 });
 

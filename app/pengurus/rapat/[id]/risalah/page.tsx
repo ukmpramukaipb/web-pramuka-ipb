@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { Timeline } from "@/components/patterns/Timeline";
 import { rentangJamWIB, tanggalWIB } from "@/components/rapat/format";
 import { RisalahEditor } from "@/components/rapat/RisalahEditor";
+import { TautanNotulensi } from "@/components/rapat/TautanNotulensi";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePortalUser } from "@/lib/authz/session";
 import { LABEL_JENIS_RAPAT } from "@/lib/domain/rapat";
@@ -23,7 +24,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   const user = await requirePortalUser("pengurus");
   const r = await muatDetail(() => risalahRapat(user, id));
   if (!r.ok) return <AccessDenied what="risalah rapat ini" backHref="/pengurus/rapat/risalah" />;
-  const { rapat, risalah, versi, rekap, tugas, opsiAnggota, bolehUbah } = r.data;
+  const { rapat, risalah, versi, rekap, tugas, opsiAnggota, bolehUbah, lampiran } = r.data;
 
   return (
     <>
@@ -41,15 +42,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]">
         <div className="min-w-0">
           {bolehUbah ? (
-            <RisalahEditor rapatId={rapat.id} isi={risalah?.isi ?? ""} diterbitkan={risalah?.diterbitkan ?? false} versi={risalah?.versi ?? 1} anggota={opsiAnggota} hariIni={hariIni()} />
+            <RisalahEditor rapatId={rapat.id} isi={risalah?.isi ?? ""} diterbitkan={risalah?.diterbitkan ?? false} versi={risalah?.versi ?? 1} anggota={opsiAnggota} hariIni={hariIni()} lampiran={lampiran} />
           ) : (
             <Card>
               <CardHeader>
                 <CardTitle>Isi risalah</CardTitle>
                 <CardDescription>Anda hanya dapat membaca risalah rapat ini.</CardDescription>
               </CardHeader>
-              <CardContent>
-                <p className="text-sm whitespace-pre-line text-foreground">{risalah?.isi ?? "Belum ada risalah."}</p>
+              <CardContent className="flex flex-col gap-4">
+                <p className="text-sm whitespace-pre-line text-foreground">{risalah?.isi || (risalah?.lampiranPath ? "Isi risalah ada di lampiran notulensi." : "Belum ada risalah.")}</p>
+                {lampiran ? <TautanNotulensi rapatId={rapat.id} nama={lampiran.nama} ukuran={lampiran.ukuran} /> : null}
               </CardContent>
             </Card>
           )}
@@ -112,7 +114,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             </CardHeader>
             <CardContent>
               <Timeline
-                items={versi.map((v) => ({ id: v.id, title: `Versi ${v.versi}`, time: v.createdAt.toISOString(), actor: v.olehNama ?? undefined, description: <span className="line-clamp-2">{v.isi}</span> }))}
+                items={versi.map((v) => ({ id: v.id, title: `Versi ${v.versi}`, time: v.createdAt.toISOString(), actor: v.olehNama ?? undefined, description: <span className="line-clamp-2">{v.isi || "Isi di lampiran notulensi."}</span> }))}
                 emptyTitle="Belum ada versi tersimpan"
                 emptyDescription="Versi pertama tersimpan saat risalah diterbitkan."
               />

@@ -18,7 +18,7 @@ import { newId } from "@/lib/services/demo/store";
 import { usesDatabase } from "@/lib/services/mode";
 import type { DbExecutor } from "@/lib/services/tx";
 import { syaratPengingatTerpenuhi } from "@/lib/services/rapat/pengingat";
-import { type EmailSender, resendSender, susunEmail } from "./email";
+import { type EmailSender, pengirimEmail, susunEmail } from "./email";
 import { emailBelumDiatur, type HasilKirim, langkahOutbox, PESAN_EMAIL_BELUM_DIATUR } from "./outbox";
 import { KATEGORI_NOTIFIKASI, type KategoriNotifikasi, type NotifikasiRecord, type OutboxPayload, type OutboxRecord, type SyaratPengingat } from "./types";
 
@@ -144,7 +144,7 @@ export interface OpsiProsesOutbox {
  */
 export async function prosesOutbox(opts: OpsiProsesOutbox = {}): Promise<RingkasanOutbox> {
   const now = opts.now ?? new Date();
-  const sender = opts.sender ?? resendSender;
+  const sender = opts.sender ?? pengirimEmail;
   const batas = opts.batas ?? 100;
   const mulai = Date.now();
   const hasil: RingkasanOutbox = { diproses: 0, terkirim: 0, dijadwalkanUlang: 0, gagal: 0, tidakDikirim: 0, ditunda: 0 };

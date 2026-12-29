@@ -41,20 +41,23 @@ export function UbahJenjangForm({ anggotaId, jenjang, hariIni }: { anggotaId: st
   );
 }
 
-export function SahkanButirDialog({ anggotaId, jenis, butir, hariIni }: { anggotaId: string; jenis: "sku" | "skk"; butir: string; hariIni: string }) {
+/** `nomor` = nomor urut butir SKU (tampilan saja); teks butir yang dikirim sebagai kunci. */
+export function SahkanButirDialog({ anggotaId, jenis, butir, nomor, hariIni }: { anggotaId: string; jenis: "sku" | "skk"; butir: string; nomor?: number; hariIni: string }) {
+  const judul = nomor ? `Sahkan ${jenis.toUpperCase()} butir ${nomor}` : `Sahkan ${jenis.toUpperCase()}`;
   return (
     <FormDialog
       trigger={
-        <Button variant="outline" size="xs" aria-label={`Sahkan ${butir}`}>
+        <Button variant="outline" size="xs" aria-label={nomor ? judul : `Sahkan ${butir}`}>
           <BadgeCheck data-icon="inline-start" aria-hidden="true" />
           Sahkan
         </Button>
       }
-      title={`Sahkan ${jenis.toUpperCase()}`}
-      description={butir}
+      title={judul}
+      description={<span className="break-words text-pretty">{butir}</span>}
       action={aksiSahkanButir}
       submitLabel="Sahkan butir"
       hidden={{ anggotaId, jenis, butir }}
+      className="max-h-[90dvh] overflow-y-auto sm:max-w-md"
     >
       {(e) => <TextField name="tanggalSah" label="Tanggal pengesahan" type="date" required max={hariIni} defaultValue={hariIni} error={e.tanggalSah ?? e.butir} />}
     </FormDialog>

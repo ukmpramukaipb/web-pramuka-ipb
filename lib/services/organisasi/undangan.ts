@@ -3,8 +3,8 @@
  * pemasangan awal) agar perilaku dan pesan galatnya sama.
  *
  * Mode db:
- *  - Bila email aplikasi siap (`RESEND_API_KEY` + `EMAIL_FROM`): tautan dibuat dengan
- *    `auth.admin.generateLink` lalu dikirim lewat Resend dengan teks Bahasa Indonesia. Cara ini tidak
+ *  - Bila email aplikasi siap (`BREVO_API_KEY` atau `RESEND_API_KEY`, + `EMAIL_FROM`): tautan dibuat dengan
+ *    `auth.admin.generateLink` lalu dikirim lewat Brevo/Resend dengan teks Bahasa Indonesia. Cara ini tidak
  *    terkena batas email bawaan Supabase (2 email/jam, hanya ke anggota tim proyek).
  *  - Selain itu: email dikirim Supabase Auth (`inviteUserByEmail` / `resetPasswordForEmail`).
  * Mode demo: tidak ada email sungguhan; isinya dicatat di log agar alur bisa ditinjau.

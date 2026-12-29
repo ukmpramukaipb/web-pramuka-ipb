@@ -6,7 +6,8 @@ Istilah yang sering muncul:
 
 - **Vercel**: tempat situs dijalankan (hosting).
 - **Supabase**: tempat data disimpan (basis data, akun login, dan berkas foto/dokumen).
-- **Resend**: layanan pengirim email.
+- **Brevo**: layanan pengirim email utama untuk email dari aplikasi (notifikasi, pengingat, undangan).
+- **Resend**: layanan pengirim email cadangan, sekaligus pengirim email login dari Supabase.
 - **GitHub**: tempat kode situs disimpan, juga menjalankan tugas otomatis (pemicu 15 menit dan cadangan mingguan).
 - **Variabel lingkungan**: pengaturan rahasia situs yang diisi di Vercel, misalnya kunci email.
 - **Deploy**: memasang versi situs terbaru di Vercel.
@@ -28,7 +29,8 @@ Semua akun layanan harus dimiliki organisasi, bukan pribadi mahasiswa. Bila pemb
 | GitHub (akun atau organization milik akun Google di atas) | Menyimpan kode, menjalankan pemicu 15 menit dan cadangan mingguan | Admin Sistem, developer sebagai anggota |
 | Vercel | Menjalankan situs, mengatur domain dan variabel lingkungan | Admin Sistem |
 | Supabase | Basis data, akun login anggota, penyimpanan berkas | Admin Sistem |
-| Resend | Mengirim email undangan, pengingat, dan notifikasi | Admin Sistem |
+| Brevo | Mengirim email undangan, pengingat, dan notifikasi (pengirim utama) | Admin Sistem |
+| Resend | Cadangan bila Brevo gagal, dan email login Supabase (lupa sandi, sandi diubah) | Admin Sistem |
 | cron-job.org (pilihan) | Pemicu 15 menit tanpa GitHub | Admin Sistem |
 | Pengelola domain (bila memakai domain sendiri) | Mengarahkan alamat situs ke Vercel | Sesuai pemilik domain |
 
@@ -48,7 +50,8 @@ Angka di bawah adalah batas paket gratis saat panduan ini ditulis. Periksa ulang
 |---|---|---|
 | Vercel Hobby | Menjalankan situs | Cron hanya sekali sehari. Unggahan per kiriman maksimal 4,5 MB. Instant Rollback hanya ke deploy produksi sebelumnya. Paket Hobby ditujukan untuk penggunaan non-komersial. |
 | Supabase Free | Data, login, berkas | Basis data 500 MB, Storage 1 GB, lalu lintas keluar 5 GB per bulan. Proyek dijeda setelah 1 minggu tanpa aktivitas. Tidak ada cadangan otomatis. Email login bawaan hanya untuk anggota tim proyek dan sekitar 2 email per jam. |
-| Resend Free | Email | 100 email per hari dan 3.000 per bulan. Domain pengirim harus diverifikasi. |
+| Brevo Free | Email aplikasi (utama) | 300 email per hari. Domain pengirim harus diautentikasi. Akun bisa ditangguhkan bila banyak penerima melaporkan spam. |
+| Resend Free | Email cadangan dan email login Supabase | 100 email per hari dan 3.000 per bulan. Domain pengirim harus diverifikasi. |
 | GitHub Free | Kode dan tugas otomatis | Repositori publik: menit Actions tidak dihitung. Repositori privat: 2.000 menit per bulan dan 500 MB penyimpanan artifact. Artifact disimpan paling lama 90 hari. Jadwal di repositori publik dimatikan otomatis setelah 60 hari tanpa aktivitas. |
 | cron-job.org | Pemicu 15 menit | Gratis. Setiap panggilan diputus setelah 30 detik. |
 
@@ -65,7 +68,7 @@ Lakukan setiap awal bulan. Catat tanggalnya di buku kegiatan Admin.
 5. Buka **Admin Sistem > Cadangan Data**, tekan **Unduh cadangan lengkap**, lalu simpan ZIP di Google Drive organisasi (lihat [Mengunduh cadangan data](#mengunduh-cadangan-data)).
 6. Buka GitHub > repositori > tab **Actions**. Pastikan "Cadangan basis data mingguan" terakhir berwarna hijau dan "Pemicu 15 menit" masih berjalan.
 7. Buka Supabase > proyek > **Settings > Usage** (atau Billing > Usage). Pastikan Database dan Storage belum mendekati batas.
-8. Buka Resend > **Emails**. Lihat apakah banyak email berstatus Bounced (alamat salah) atau kuota hampir habis.
+8. Buka Brevo > **Transactional** > **Logs** dan Resend > **Emails**. Lihat apakah banyak email berstatus Bounced (alamat salah), ditandai spam, atau kuota hampir habis.
 9. Setiap semester: buka satu cadangan lama untuk memastikan berkasnya bisa dibuka (ZIP dari aplikasi bisa dibuka biasa; arsip mingguan dibuka dengan 7-Zip dan kata sandi BACKUP_PASSPHRASE).
 
 ## Membaca halaman Status Sistem
@@ -85,14 +88,14 @@ Arti setiap baris:
 | Basis data | Apakah Supabase menjawab, dan berapa lama. |
 | Penyimpanan berkas | Perkiraan pemakaian Storage per bucket dibanding batas 1 GB. |
 | Jeda Supabase Free | Apakah proyek terancam dijeda karena sepi. |
-| Email | Apakah kunci Resend dan alamat pengirim sudah diisi dengan benar, plus tombol email uji. |
+| Email | Layanan email yang terpasang (mis. "Brevo (utama), Resend (cadangan)") dan alamat pengirim, plus tombol email uji. |
 | Antrean email | Email yang gagal atau tertahan, dengan tombol "Coba kirim ulang". |
 | Tugas harian 06.00 WIB | Kapan tugas harian terakhir berjalan (tagihan iuran, skor keaktifan, pengingat). Merah bila lebih dari 26 jam. |
 | Pemicu 15 menit | Kapan pemicu luar terakhir memanggil situs. Merah bila lebih dari 1 jam setelah pernah dipasang. |
 | Cadangan data | Kapan cadangan terakhir diunduh. Kuning bila lebih dari 30 hari. |
 | Versi aplikasi | Versi kode yang sedang berjalan. Sebutkan ini saat melapor ke developer. |
 
-Email yang berstatus **"Tidak dikirim: email belum diatur"** berarti saat itu kunci Resend kosong. Email tersebut memang tidak pernah keluar. Notifikasi di dalam aplikasi (ikon lonceng) tetap terkirim.
+Email yang berstatus **"Tidak dikirim: email belum diatur"** berarti saat itu kunci Brevo dan kunci Resend sama-sama kosong. Email tersebut memang tidak pernah keluar. Notifikasi di dalam aplikasi (ikon lonceng) tetap terkirim.
 
 ## Mengunduh cadangan data
 
@@ -194,13 +197,14 @@ Supabase Free menjeda proyek setelah 1 minggu tanpa aktivitas, misalnya saat lib
 ### Email tidak sampai
 
 1. Buka Status Sistem, lihat kartu **Email**.
-2. "Belum diatur": isi `RESEND_API_KEY` di Vercel (dari Resend > **API Keys** > Create API Key, izin Sending access), lalu deploy ulang.
-3. "Pengirim bawaan" atau email ditolak: di Resend > **Domains**, tambahkan domain organisasi, pasang catatan DNS yang diminta, tunggu status **Verified**. Lalu isi `EMAIL_FROM` di Vercel, contoh `Pramuka IPB <notifikasi@domain-anda.id>`, dan deploy ulang.
-4. Tekan **Kirim email uji ke saya**. Periksa kotak masuk dan folder Spam.
-5. Bila email uji sampai tetapi anggota tidak menerima email, buka Resend > **Emails** dan cari alamat anggota. Status **Bounced** berarti alamat salah; perbaiki email di data anggota.
-6. Email yang gagal tampil di kartu **Antrean email**. Setelah penyebabnya diperbaiki, tekan **Coba kirim ulang**.
-7. Undangan akun dan email lupa sandi dikirim oleh Supabase, bukan Resend. Agar email itu sampai ke semua anggota, pasang SMTP Resend di Supabase > **Authentication > Emails > SMTP Settings**: host `smtp.resend.com`, port `465`, username `resend`, password = API key Resend, alamat pengirim sama dengan EMAIL_FROM.
-8. Batas Resend Free 100 email per hari. Bila terlewati, email baru gagal sampai besok.
+2. "Belum diatur": isi `BREVO_API_KEY` (lihat [Layanan email Brevo dan Resend](#layanan-email-brevo-dan-resend)) dan `RESEND_API_KEY` (dari Resend > **API Keys** > Create API Key, izin Sending access) di Vercel, lalu deploy ulang. Satu kunci saja sudah cukup agar email terkirim, tetapi isi keduanya agar ada cadangan.
+3. "Pengirim bawaan" atau email ditolak: domain pengirim harus berstatus **Authenticated** di Brevo dan **Verified** di Resend > **Domains** (pasang catatan DNS yang diminta). Lalu isi `EMAIL_FROM` di Vercel, contoh `Pramuka IPB <notifikasi@domain-anda.id>`, dan deploy ulang.
+4. Tekan **Kirim email uji ke saya**. Periksa kotak masuk dan folder Spam. Pesannya menyebut layanan yang mengirim ("lewat Brevo" atau "lewat Resend").
+5. "Memakai cadangan": Brevo gagal dan email dikirim lewat Resend. Baca pesan galat Brevo di kartu Email, lalu ikuti [Layanan email Brevo dan Resend](#layanan-email-brevo-dan-resend).
+6. Bila email uji sampai tetapi anggota tidak menerima email, cari alamat anggota di Brevo > **Transactional** > **Logs** dan di Resend > **Emails**. Status **Bounced** berarti alamat salah; perbaiki email di data anggota.
+7. Email yang gagal tampil di kartu **Antrean email**. Setelah penyebabnya diperbaiki, tekan **Coba kirim ulang**.
+8. Email lupa sandi yang diminta dari halaman masuk dan pemberitahuan "kata sandi diubah" dikirim oleh Supabase, bukan oleh aplikasi, dan tidak lewat Brevo. Agar email itu sampai ke semua anggota, pasang SMTP Resend di Supabase > **Authentication > Emails > SMTP Settings**: host `smtp.resend.com`, port `465`, username `resend`, password = API key Resend, alamat pengirim sama dengan EMAIL_FROM.
+9. Batas paket gratis: Brevo 300 email per hari, Resend 100 email per hari. Bila kuota Brevo habis, email aplikasi dikirim lewat Resend. Bila keduanya habis, email baru gagal sampai besok.
 
 ### Penyimpanan berkas penuh
 
@@ -216,7 +220,7 @@ Storage Supabase Free 1 GB. Foto dari kamera ponsel bisa 2 sampai 8 MB per foto.
 
 1. Buka halaman masuk situs, tekan **Lupa sandi**, masukkan email Admin.
 2. Bila email tidak datang dalam 10 menit (periksa Spam), pemilik akun organisasi masuk ke Supabase > **Authentication > Users**, cari email Admin, buka menu titik tiga, pilih **Send password recovery**.
-3. Bila email tetap tidak datang, kemungkinan SMTP belum dipasang. Ikuti langkah 7 di [Email tidak sampai](#email-tidak-sampai), lalu ulangi langkah 2.
+3. Bila email tetap tidak datang, kemungkinan SMTP belum dipasang. Ikuti langkah 8 di [Email tidak sampai](#email-tidak-sampai), lalu ulangi langkah 2.
 4. Bila ada Admin lain yang masih bisa masuk, ia juga bisa memberi Peran Admin ke akun pengurus lain (lihat bagian berikut).
 ### Akun terkunci atau diminta masuk lagi
 Aturan keamanan masuk yang berlaku sejak 30 Desember 2026:
@@ -226,7 +230,12 @@ Aturan keamanan masuk yang berlaku sejak 30 Desember 2026:
 - **Membuka situs umum mengakhiri sesi**: Beranda, Tentang, Kegiatan, Galeri, Kontak, dan Daftar membuat pengguna keluar dari portal di perangkat itu. Pusat Bantuan dan tombol **Lihat di situs** dari alat pengurus tidak membuat keluar.
 - **Kata sandi baru** minimal 8 karakter dan berisi huruf dan angka. Aturan yang sama dipasang di Supabase > **Authentication > Sign In / Providers > Email** (Minimum password length 8, Password requirements "Letters and digits"). Jangan dilonggarkan.
 - **Email pemberitahuan** "Kata sandi akun Pramuka IPB Anda telah diubah" dikirim setiap kali kata sandi diubah, termasuk saat anggota baru pertama kali membuat kata sandi. Pengaturannya di Supabase > **Authentication > Emails**, bagian pemberitahuan keamanan **Password changed**.
-- Pemeriksaan kata sandi bocor (HaveIBeenPwned) dan CAPTCHA belum dipasang. Yang pertama butuh Supabase Pro; CAPTCHA (Cloudflare Turnstile, gratis) bisa ditambahkan developer bila ada serangan tebak kata sandi.
+- **CAPTCHA Cloudflare Turnstile** dipasang di halaman Masuk dan Lupa kata sandi. Biasanya pengguna cukup menunggu sebentar sampai kotak pemeriksaan menampilkan centang, tanpa mengeklik apa pun. Tokennya diperiksa Supabase, jadi tebakan kata sandi langsung ke API Supabase (tanpa lewat situs) juga ditolak.
+  - Akun Cloudflare: masuk lewat GitHub organisasi (ukm.pramuka.ipb@gmail.com) > **Turnstile** > widget "Web Pramuka IPB (masuk & lupa sandi)", mode Managed, hostname `pramukaipb.or.id`.
+  - *Site key* ada di Vercel `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. *Secret key* ada di Supabase > **Authentication > Attack Protection** (penyedia Turnstile).
+  - Bila domain situs berganti, tambahkan domain baru di hostname widget lebih dulu. Tanpa itu, kotak pemeriksaan gagal dan tidak ada yang bisa masuk.
+  - Darurat (kotak pemeriksaan gagal untuk semua orang): matikan **Enable CAPTCHA protection** di Supabase. Login langsung jalan lagi tanpa CAPTCHA, lalu periksa widget di Cloudflare.
+- Pemeriksaan kata sandi bocor (HaveIBeenPwned) belum dipasang karena butuh Supabase Pro.
 
 ### Mengganti Admin Sistem
 
@@ -237,7 +246,7 @@ Saat pergantian kepengurusan, Admin lama menyerahkan perannya kepada Admin baru.
 3. Cari Admin baru di tabel, tekan **Beri Peran**, pilih **Admin Sistem**.
 4. Admin baru masuk dan memastikan menu Admin Sistem terlihat.
 5. Admin baru mencabut Peran Admin Sistem milik Admin lama di **Pengguna & Peran**. (Admin tidak bisa mencabut perannya sendiri, jadi langkah ini dilakukan Admin baru.)
-6. Serahkan juga akses akun organisasi (Google, GitHub, Vercel, Supabase, Resend) dan ganti kata sandinya.
+6. Serahkan juga akses akun organisasi (Google, GitHub, Vercel, Supabase, Brevo, Resend) dan ganti kata sandinya.
 
 Bila tidak ada satu pun Admin yang bisa masuk, pemilik akun Supabase dapat memberi Peran Admin lewat Supabase > **SQL Editor**. Ganti alamat email lalu jalankan:
 
@@ -264,7 +273,7 @@ Mode demo dipakai untuk mencoba aplikasi. Di mode ini akun demo dan kata sandiny
 Jangan memakai situs mode demo untuk data anggota sungguhan. Untuk beralih ke mode sungguhan, developer perlu:
 
 1. Membuat proyek Supabase milik organisasi dan menjalankan migrasi basis data.
-2. Mengisi variabel lingkungan Supabase, `DATABASE_URL`, `AUTH_SECRET`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET`, `RESEND_API_KEY`, dan `EMAIL_FROM` di Vercel (lihat [Variabel lingkungan](#variabel-lingkungan)).
+2. Mengisi variabel lingkungan Supabase, `DATABASE_URL`, `AUTH_SECRET`, `PRESENSI_HMAC_SECRET`, `CRON_SECRET`, `BREVO_API_KEY`, `RESEND_API_KEY`, dan `EMAIL_FROM` di Vercel (lihat [Variabel lingkungan](#variabel-lingkungan)).
 3. Menghapus `ALLOW_DEMO_MODE` dari Vercel, lalu deploy ulang.
 4. Membuat akun Admin Sistem pertama.
 
@@ -280,7 +289,7 @@ Contoh: memakai `pramuka.ipb.ac.id` alih-alih `pramuka-ipb.vercel.app`.
 4. Ubah variabel `NEXT_PUBLIC_SITE_URL` di Vercel menjadi alamat baru (mis. `https://pramuka.ipb.ac.id`), lalu deploy ulang. Tanpa langkah ini, tautan di email masih menunjuk alamat lama.
 5. Supabase > **Authentication > URL Configuration**: ganti **Site URL** dengan alamat baru dan tambahkan Redirect URL `https://alamat-baru/auth/konfirmasi`.
 6. Ganti alamat di pemicu 15 menit: secret `SITE_URL` di GitHub atau URL job di cron-job.org.
-7. Bila alamat pengirim email juga pindah domain, verifikasi domain baru di Resend dan ubah `EMAIL_FROM`.
+7. Bila alamat pengirim email juga pindah domain, autentikasi domain baru di Brevo, verifikasi di Resend, dan ubah `EMAIL_FROM`.
 
 ## Domain dan email yang terpasang
 
@@ -298,6 +307,42 @@ Susunan yang berjalan sejak 29 Desember 2026:
 - Catatan DNS untuk situs di DNS Management Jagoan Hosting: A `@` = `216.198.79.1` dan CNAME `www` = `2d6f48d018beca99.vercel-dns-017.com`. Nilainya dari Vercel > proyek > **Settings > Domains**; bila Vercel menampilkan nilai lain, ikuti nilai Vercel.
 - `www.pramukaipb.or.id` dan alamat lama `pramuka-ipb.vercel.app` dialihkan ke `pramukaipb.or.id`.
 - `NEXT_PUBLIC_SITE_URL` di Vercel dan **Site URL** di Supabase sudah memakai `https://pramukaipb.or.id`. Redirect URL Supabase masih mengizinkan alamat vercel.app agar tautan email lama tetap bisa dipakai.
+
+## Layanan email Brevo dan Resend
+
+Situs memakai dua layanan pengirim email:
+
+| Layanan | Dipakai untuk | Batas gratis |
+|---|---|---|
+| Brevo (utama) | Email dari aplikasi: notifikasi, pengingat, email uji, undangan akun, dan tautan atur ulang sandi yang dikirim Admin | 300 email per hari |
+| Resend (cadangan) | Email aplikasi bila Brevo gagal, dan email login Supabase lewat SMTP (lupa sandi dari halaman masuk, pemberitahuan kata sandi diubah) | 100 email per hari |
+
+Cara kerjanya:
+
+- Bila `BREVO_API_KEY` terisi, email aplikasi dikirim lewat Brevo.
+- Bila Brevo menolak karena kuota harian habis, kunci dicabut, akun ditangguhkan, atau Brevo sedang gangguan, email yang sama langsung dicoba sekali lewat Resend.
+- Bila Brevo menolak alamat penerima (mis. salah ketik), email tidak dicoba lewat Resend karena Resend juga akan menolaknya. Perbaiki alamatnya, lalu tekan **Coba kirim ulang**.
+- Bila hanya `RESEND_API_KEY` yang terisi, semua email aplikasi dikirim lewat Resend.
+- Kartu **Email** di Status Sistem menampilkan layanan yang terpasang, misalnya "Brevo (utama), Resend (cadangan)". Bila email uji terakhir terkirim lewat Resend karena Brevo gagal, lampunya kuning "Memakai cadangan".
+
+Memasang Brevo (sekali saja):
+
+1. Daftar Brevo dengan akun Google organisasi.
+2. Brevo > **Senders, Domains & Dedicated IPs** > **Domains** > **Add a domain**, ketik `pramukaipb.or.id`, pilih autentikasi manual.
+3. Pasang catatan DNS yang diminta Brevo di Jagoan Hosting > **DNS Management**: satu TXT yang nilainya diawali `brevo-code:` dan dua CNAME DKIM bernama `brevo1._domainkey` dan `brevo2._domainkey`. Salin nilainya persis dari Brevo. Catatan TXT `_dmarc` sudah ada (dipasang untuk Resend), jadi jangan dibuat lagi.
+4. Kembali ke Brevo, tekan tombol autentikasi domain, lalu tunggu sampai berstatus **Authenticated**. Bisa beberapa menit sampai 1 hari.
+5. Brevo > **Senders, Domains & Dedicated IPs** > **Senders** > **Add a sender**: nama `Pramuka IPB`, email `notifikasi@pramukaipb.or.id`. Nama dan alamat harus sama dengan `EMAIL_FROM`.
+6. Brevo > **SMTP & API** > **API Keys** > **Generate a new API key**, beri nama "situs-pramuka-ipb (produksi)". Salin kuncinya; Brevo hanya menampilkannya sekali.
+7. Brevo > **Security** > **Authorised IPs**: matikan pemblokiran alamat IP yang tidak dikenal. Server Vercel tidak punya alamat IP tetap. Bila pemblokiran aktif, Brevo menolak email dari situs dan semua email diam-diam dikirim lewat Resend.
+8. Isi `BREVO_API_KEY` di Vercel (lihat [Variabel lingkungan](#variabel-lingkungan)), lalu deploy ulang. Biarkan `RESEND_API_KEY` tetap terisi.
+9. Buka Status Sistem. Baris "Layanan email" harus berbunyi "Brevo (utama), Resend (cadangan)". Tekan **Kirim email uji ke saya**; pesannya harus menyebut "lewat Brevo".
+
+Hal yang perlu diingat:
+
+- Akun Brevo gratis bisa ditangguhkan bila banyak penerima menandai email sebagai spam. Karena itu `RESEND_API_KEY` tetap diisi sebagai cadangan. Jangan memakai Brevo untuk mengirim email promosi ke alamat yang tidak terdaftar di situs.
+- Jangan hapus catatan DNS Brevo (`brevo-code`, `brevo1._domainkey`, `brevo2._domainkey`) maupun catatan Resend. Tanpa catatan itu email dari layanan tersebut ditolak.
+- Email login Supabase tidak ikut pindah ke Brevo. SMTP Supabase tetap memakai Resend (lihat [Domain dan email yang terpasang](#domain-dan-email-yang-terpasang)).
+- Bila kunci Brevo bocor atau diganti: buat kunci baru di Brevo > **SMTP & API** > **API Keys**, hapus kunci lama, perbarui `BREVO_API_KEY` di Vercel, lalu deploy ulang.
 
 ## Memperbarui situs dengan aman
 
@@ -333,8 +378,10 @@ Variabel lingkungan ada di Vercel > proyek > **Settings > Environment Variables*
 | `AUTH_SECRET` | Kunci penanda sesi login, minimal 32 karakter acak | **Rahasia** | Dibuat sendiri |
 | `PRESENSI_HMAC_SECRET` | Kunci kode presensi QR | **Rahasia** | Dibuat sendiri |
 | `CRON_SECRET` | Kata kunci untuk tugas terjadwal dan pemicu 15 menit | **Rahasia** | Dibuat sendiri, sama dengan di GitHub atau cron-job.org |
-| `RESEND_API_KEY` | Kunci pengiriman email | **Rahasia** | Resend > API Keys |
-| `EMAIL_FROM` | Alamat pengirim email, mis. `Pramuka IPB <notifikasi@domain-anda.id>` | Tidak | Domain yang Verified di Resend |
+| `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Site key CAPTCHA Turnstile di halaman Masuk dan Lupa sandi | Tidak (publik) | Cloudflare > Turnstile > widget Web Pramuka IPB |
+| `BREVO_API_KEY` | Kunci pengiriman email aplikasi lewat Brevo (utama, 300 email per hari) | **Rahasia** | Brevo > SMTP & API > API Keys |
+| `RESEND_API_KEY` | Kunci pengiriman email lewat Resend (cadangan bila Brevo gagal, 100 email per hari). Juga dipakai sebagai password SMTP di Supabase | **Rahasia** | Resend > API Keys |
+| `EMAIL_FROM` | Alamat pengirim email, mis. `Pramuka IPB <notifikasi@domain-anda.id>` | Tidak | Domain yang Authenticated di Brevo dan Verified di Resend |
 | `NEXT_PUBLIC_SITE_URL` | Alamat situs, dipakai di tautan email | Tidak | Alamat situs |
 | `ALLOW_DEMO_MODE` | `true` = izinkan mode demo. Kosongkan untuk situs sungguhan | Tidak | Hapus saat mode sungguhan |
 | `SEED_DEMO_USERS` | Membuat akun demo saat pengisian awal. Hanya untuk percobaan | Tidak | Biarkan kosong |
@@ -363,6 +410,7 @@ Susunan yang dipakai sekarang (semua milik akun Google organisasi `ukm.pramuka.i
 | GitHub | Repositori **publik** `ukmpramukaipb/web-pramuka-ipb` | `bagirshahab` sebagai *collaborator* (hak tulis) |
 | Vercel | Tim **pramuka ipb** (paket Hobby), proyek `pramuka-ipb`, tersambung ke repositori di atas | Tidak ada (Hobby tidak punya anggota tim) |
 | Supabase | Organisasi milik akun organisasi | Diundang sebagai *Developer* atau *Administrator* saat database dibuat |
+| Brevo | Akun organisasi (masuk lewat Google organisasi) | Tidak perlu |
 | Resend | Akun organisasi (masuk lewat GitHub `ukmpramukaipb`) | Tidak perlu |
 | Jagoan Hosting | Domain `pramukaipb.or.id` dan DNS-nya (masuk lewat Google organisasi) | Tidak perlu |
 
@@ -370,11 +418,11 @@ Kenapa repositori publik: di paket Hobby, Vercel hanya men-deploy commit dari re
 
 Cara kerja pembaruan: developer mengirim perubahan ke `main` di GitHub, lalu Vercel membangun dan menayangkannya sendiri dalam beberapa menit. Bila hasilnya bermasalah, pemegang akun Vercel organisasi menekan **Instant Rollback** di halaman proyek. Mengubah variabel lingkungan dan membaca log Vercel tetap harus dilakukan dengan akun Vercel organisasi.
 
-Mencabut akses developer kapan saja: GitHub > repositori > **Settings > Collaborators** > hapus namanya; Supabase > organisasi > **Team** > hapus anggota. Setelah itu ganti rahasia yang pernah ia pegang (`CRON_SECRET`, `AUTH_SECRET`, kunci Resend, kata sandi database) dan deploy ulang. Situs tetap berjalan selama proses ini.
+Mencabut akses developer kapan saja: GitHub > repositori > **Settings > Collaborators** > hapus namanya; Supabase > organisasi > **Team** > hapus anggota. Setelah itu ganti rahasia yang pernah ia pegang (`CRON_SECRET`, `AUTH_SECRET`, kunci Brevo dan Resend, kata sandi database) dan deploy ulang. Situs tetap berjalan selama proses ini.
 
 Urutan serah terima yang disarankan:
 
-1. Buat dulu akun-akun organisasi (Google, GitHub, Vercel, Supabase, Resend) dengan akun Google organisasi.
+1. Buat dulu akun-akun organisasi (Google, GitHub, Vercel, Supabase, Brevo, Resend) dengan akun Google organisasi.
 2. Undang developer sebagai collaborator di GitHub dan anggota di Supabase.
 3. Pindahkan proyek Vercel, proyek Supabase, dan repositori GitHub ke akun organisasi (langkah di bawah).
 4. Pastikan situs masih berjalan: buka Status Sistem, kirim email uji, unduh cadangan.

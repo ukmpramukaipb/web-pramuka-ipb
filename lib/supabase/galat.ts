@@ -1,5 +1,5 @@
 /**
- * Terjemahan galat Supabase Auth (dan pengirim email Resend) ke kalimat Bahasa Indonesia yang bisa
+ * Terjemahan galat Supabase Auth (dan pengirim email Brevo/Resend) ke kalimat Bahasa Indonesia yang bisa
  * dipahami pengurus. Dipakai di setiap tempat yang mengirim undangan akun atau tautan atur ulang sandi.
  *
  * Modul murni: aman dipakai di server, klien, dan pengujian.
@@ -26,7 +26,7 @@ const ATURAN: readonly Aturan[] = [
     kode: ["email_address_not_authorized"],
     pola: /email address not authorized/i,
     pesan:
-      "Email tidak bisa dikirim ke alamat ini. Layanan email bawaan Supabase hanya mengirim ke anggota tim proyek. Minta pengelola teknis memasang layanan email sendiri (SMTP) atau mengisi RESEND_API_KEY.",
+      "Email tidak bisa dikirim ke alamat ini. Layanan email bawaan Supabase hanya mengirim ke anggota tim proyek. Minta pengelola teknis memasang layanan email sendiri (SMTP) atau mengisi BREVO_API_KEY atau RESEND_API_KEY.",
   },
   {
     kode: ["over_email_send_rate_limit", "over_request_rate_limit", "over_sms_send_rate_limit"],
@@ -83,14 +83,22 @@ const ATURAN: readonly Aturan[] = [
     pola: /error sending (invite|recovery|confirmation|magic link) (email|mail)|smtp|sending email failed/i,
     pesan: "Layanan email menolak mengirim pesan. Minta pengelola teknis memeriksa pengaturan SMTP di Supabase.",
   },
-  // Resend (pengirim email aplikasi).
+  // Brevo dan Resend (pengirim email aplikasi). Galat gabungan berbentuk "Brevo: ...; Resend: ...".
+  {
+    pola: /unrecognised IP address/i,
+    pesan: "Brevo menolak permintaan dari server situs karena alamat IP-nya belum diizinkan. Minta pengelola teknis mematikan pembatasan IP di Brevo (Security > Authorised IPs).",
+  },
+  {
+    pola: /sender you used .*is not valid|validate your sender/i,
+    pesan: "Alamat pengirim email belum diautentikasi di Brevo. Minta pengelola teknis mengautentikasi domain pengirim di Brevo.",
+  },
   {
     pola: /domain is not verified|verify a domain|not verified/i,
     pesan: "Alamat pengirim email belum diverifikasi di Resend. Minta pengelola teknis memverifikasi domain pengirim.",
   },
   {
-    pola: /api key is invalid|invalid api key|missing api key/i,
-    pesan: "Kunci layanan email (RESEND_API_KEY) tidak valid. Minta pengelola teknis memperbaikinya.",
+    pola: /api key is invalid|invalid api key|missing api key|key not found/i,
+    pesan: "Kunci layanan email (BREVO_API_KEY atau RESEND_API_KEY) tidak valid. Minta pengelola teknis memperbaikinya.",
   },
   {
     pola: /you can only send testing emails to your own email/i,
@@ -98,7 +106,7 @@ const ATURAN: readonly Aturan[] = [
   },
   {
     pola: /email belum diatur|RESEND_API_KEY kosong/i,
-    pesan: "Email belum bisa dikirim karena layanan email belum diatur. Minta pengelola teknis mengisi RESEND_API_KEY.",
+    pesan: "Email belum bisa dikirim karena layanan email belum diatur. Minta pengelola teknis mengisi BREVO_API_KEY atau RESEND_API_KEY.",
   },
   {
     pola: /fetch failed|network|ECONNREFUSED|ENOTFOUND|ETIMEDOUT|timeout/i,
@@ -124,7 +132,7 @@ function normalisasi(galat: unknown): GalatMentah {
 }
 
 /**
- * Pesan Bahasa Indonesia untuk galat Supabase Auth atau Resend. Galat yang tidak dikenal
+ * Pesan Bahasa Indonesia untuk galat Supabase Auth, Brevo, atau Resend. Galat yang tidak dikenal
  * menjadi pesan umum, ditambah kode teknis bila ada agar pengelola teknis bisa menelusurinya.
  */
 export function terjemahkanGalatAuth(galat: unknown): string {

@@ -2,7 +2,7 @@
 
 import { ArrowLeft, Mail } from "lucide-react";
 import Link from "next/link";
-import { useActionState, useRef } from "react";
+import { useActionState, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,10 +10,18 @@ import { Spinner } from "@/components/ui/spinner";
 import { mintaResetSandi } from "@/lib/auth/actions";
 import { INITIAL_AUTH_STATE } from "@/lib/auth/form-state";
 import { FormNotice } from "./FormNotice";
+import { Turnstile } from "./Turnstile";
 import { useFocusOnError } from "./useFocusOnError";
 
-export function ForgotPasswordForm() {
+export function ForgotPasswordForm({ captchaSiteKey }: { captchaSiteKey?: string }) {
   const [state, formAction, pending] = useActionState(mintaResetSandi, INITIAL_AUTH_STATE);
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
+  const [ulangCaptcha, setUlangCaptcha] = useState(0);
+  const menungguCaptcha = Boolean(captchaSiteKey) && !captchaToken;
+  const kirim = (formData: FormData) => {
+    formAction(formData);
+    if (captchaSiteKey) setUlangCaptcha((n) => n + 1);
+  };
   const formRef = useRef<HTMLFormElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   useFocusOnError(state, formRef, noticeRef);
@@ -42,7 +50,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form ref={formRef} action={formAction} noValidate>
+    <form ref={formRef} action={kirim} noValidate>
       <FieldGroup className="gap-4">
         {state.status === "error" && state.message ? (
           <FormNotice ref={noticeRef} tone="danger">
@@ -67,7 +75,14 @@ export function ForgotPasswordForm() {
           <FieldDescription id="email-bantuan">Tautan berlaku 60 menit dan hanya dapat dipakai satu kali.</FieldDescription>
           {errors.email ? <FieldError id="email-galat">{errors.email}</FieldError> : null}
         </Field>
-        <Button type="submit" size="lg" className="w-full" disabled={pending}>
+        {captchaSiteKey ? <Turnstile siteKey={captchaSiteKey} aksi="lupa-sandi" ulang={ulangCaptcha} onToken={setCaptchaToken} /> : null}
+        <Button
+          type="submit"
+          size="lg"
+          className="w-full"
+          disabled={pending || menungguCaptcha}
+          aria-describedby={captchaSiteKey ? "captcha-status" : undefined}
+        >
           {pending ? <Spinner aria-hidden="true" /> : <Mail aria-hidden="true" />}
           {pending ? "Mengirim…" : "Kirim tautan pengaturan ulang"}
         </Button>

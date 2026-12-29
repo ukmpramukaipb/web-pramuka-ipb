@@ -294,7 +294,7 @@ describe("Risalah_Rapat (Req 9)", () => {
     const penanggung = ketua.anggotaId!;
     const tenggat = keInputWaktuWIB(new Date(now.getTime() + 7 * 24 * 3_600_000)).slice(0, 10);
 
-    const draf = await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Draf risalah rapat BPH dengan satu keputusan.", tindakLanjut: JSON.stringify([{ uraian: "Susun laporan bulanan", penanggungJawabId: penanggung, tenggat }]) }, now);
+    const draf = await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Draf risalah rapat BPH dengan satu keputusan.", tindakLanjut: JSON.stringify([{ uraian: "Susun laporan bulanan", penanggungJawabId: penanggung, tenggat }]) }, null, now);
     expect(draf).toMatchObject({ versi: 1, diterbitkan: false, tugasDibuat: 1 });
     const tugas = await rapatRepo().tugasRapat(r.id);
     expect(tugas).toHaveLength(1);
@@ -304,17 +304,17 @@ describe("Risalah_Rapat (Req 9)", () => {
     expect(demoNotifikasi().notifikasi.some((n) => n.judul === "Risalah terbit: BPH risalah")).toBe(false);
     expect(await rapatRepo().versiRisalah((await rapatRepo().getRisalah(r.id))!.id)).toHaveLength(0);
 
-    const terbit = await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah final rapat BPH: keputusan satu dan dua.", terbitkan: "on" }, now);
+    const terbit = await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah final rapat BPH: keputusan satu dan dua.", terbitkan: "on" }, null, now);
     expect(terbit).toMatchObject({ diterbitkan: true, barusajaTerbit: true });
     expect(demoNotifikasi().notifikasi.some((n) => n.userId === ketua.id && n.judul === "Risalah terbit: BPH risalah")).toBe(true);
 
-    const ubah = await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah final rapat BPH: keputusan satu, dua, dan koreksi tiga." }, now);
+    const ubah = await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah final rapat BPH: keputusan satu, dua, dan koreksi tiga." }, null, now);
     expect(ubah).toMatchObject({ versi: 2, diterbitkan: true, barusajaTerbit: false });
     const versi = await rapatRepo().versiRisalah((await rapatRepo().getRisalah(r.id))!.id);
     expect(versi.map((v) => v.versi)).toEqual([2, 1]);
     expect(versi[1]!.isi).toContain("keputusan satu dan dua");
     // Tanpa perubahan isi → tidak membuat versi baru.
-    await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah final rapat BPH: keputusan satu, dua, dan koreksi tiga." }, now);
+    await simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah final rapat BPH: keputusan satu, dua, dan koreksi tiga." }, null, now);
     expect(await rapatRepo().versiRisalah((await rapatRepo().getRisalah(r.id))!.id)).toHaveLength(2);
   });
 
@@ -322,8 +322,8 @@ describe("Risalah_Rapat (Req 9)", () => {
     const now = new Date();
     const r = (await buatRapat(sekretaris, inputRapat(now, {}, -60), now)).rapat;
     const lalu = "2020-01-01";
-    await expect(simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah uji panjang cukup.", tindakLanjut: JSON.stringify([{ uraian: "Tugas lama", penanggungJawabId: ketua.anggotaId, tenggat: lalu }]) }, now)).rejects.toThrow(/masa lalu/);
-    await expect(simpanRisalah(anggota, { rapatId: r.id, isi: "Risalah uji panjang cukup." }, now)).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(simpanRisalah(sekretaris, { rapatId: r.id, isi: "Risalah uji panjang cukup.", tindakLanjut: JSON.stringify([{ uraian: "Tugas lama", penanggungJawabId: ketua.anggotaId, tenggat: lalu }]) }, null, now)).rejects.toThrow(/masa lalu/);
+    await expect(simpanRisalah(anggota, { rapatId: r.id, isi: "Risalah uji panjang cukup." }, null, now)).rejects.toBeInstanceOf(ForbiddenError);
     expect(await rapatRepo().tugasRapat(r.id)).toHaveLength(0);
   });
 });

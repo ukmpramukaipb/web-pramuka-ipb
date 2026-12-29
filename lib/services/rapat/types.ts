@@ -59,6 +59,10 @@ export interface RisalahRecord {
   diterbitkanPada: Date | null;
   diubahOleh: string | null;
   diubahPada: Date;
+  /** Berkas notulensi opsional (kategori unggah `notulensi`). Ketiganya terisi atau kosong bersamaan. */
+  lampiranPath: string | null;
+  lampiranNama: string | null;
+  lampiranUkuran: number | null;
 }
 
 export interface RisalahVersiRecord {

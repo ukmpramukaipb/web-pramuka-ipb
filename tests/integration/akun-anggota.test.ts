@@ -18,6 +18,8 @@ import { beriPeran, cabutPeran, daftarPengguna, kirimAturUlangSandi, kirimUlangU
 import { organisasiRepo } from "@/lib/services/organisasi/repo";
 import { hariIni, peranBerlaku } from "@/lib/services/organisasi/types";
 import { strukturPublik } from "@/lib/services/publik";
+import { tambahPenggunaSchema } from "@/lib/validation/akun";
+import { PESAN } from "@/lib/validation/anggota";
 
 const sesi = (email: string): SessionUser => demoSessionUser(findDemoUserByEmail(email)!);
 const admin = sesi("admin@demo.racana-ipb.id");
@@ -125,6 +127,39 @@ describe("Tambah pengguna (Admin)", () => {
     expect(akun?.nama).toBe("Ibu Pembina Baru");
     expect(await peranAktif(akun!.id)).toEqual([]);
     await expect(tambahPengguna(admin, { jenis: "luar", nama: "Ganda", email: "pembina.baru@apps.ipb.ac.id" })).rejects.toThrow(/sudah dipakai/);
+  });
+
+  it("Anggota baru dengan NIM: NIM huruf besar tersimpan di buku induk", async () => {
+    await tambahPengguna(admin, { jenis: "baru", nama: "Laras Puspita", nim: " g6401239999 ", email: "laras@apps.ipb.ac.id", jenisKelamin: "P", jenjang: "tamu" });
+    const akun = await organisasiRepo().findAkunByEmail("laras@apps.ipb.ac.id");
+    const profil = await anggotaRepo().findByUserId(akun!.id);
+    expect(profil).toMatchObject({ nama: "Laras Puspita", nim: "G6401239999", racana: "ipk" });
+  });
+
+  it("Anggota baru dengan NIM yang sudah terdaftar ditolak sebelum apa pun disimpan", async () => {
+    const citraNim = (await anggotaRepo().get(citra.anggotaId!))!.nim!;
+    const jumlahAnggota = (await anggotaRepo().listAll({})).length;
+    const jumlahAkun = (await organisasiRepo().listAkun()).length;
+    const masukan = { jenis: "baru", nama: "NIM Ganda", nim: citraNim.toLowerCase(), email: "nim.ganda@apps.ipb.ac.id", jenisKelamin: "L", jenjang: "pandega" };
+    const galat = await tambahPengguna(admin, masukan).catch((e: unknown) => e);
+    expect(galat).toBeInstanceOf(AksiDitolakError);
+    expect(galat).toMatchObject({ field: "nim", message: "NIM sudah terdaftar — gunakan NIM lain atau buka data anggota tersebut." });
+    expect((await anggotaRepo().listAll({})).length).toBe(jumlahAnggota);
+    expect((await organisasiRepo().listAkun()).length).toBe(jumlahAkun);
+    expect(await organisasiRepo().findAkunByEmail("nim.ganda@apps.ipb.ac.id")).toBeNull();
+  });
+
+  it("skema Anggota baru: NIM kosong atau tidak dikirim jadi null, NIM salah format ditolak", () => {
+    const dasar = { jenis: "baru", nama: "Gilang Mahardika", email: "gilang@apps.ipb.ac.id", jenisKelamin: "L", jenjang: "tamu" };
+    expect(tambahPenggunaSchema.parse({ ...dasar, nim: "" })).toMatchObject({ nim: null });
+    expect(tambahPenggunaSchema.parse({ ...dasar, nim: "   " })).toMatchObject({ nim: null });
+    expect(tambahPenggunaSchema.parse(dasar)).toMatchObject({ nim: null });
+    expect(tambahPenggunaSchema.parse({ ...dasar, nim: "g64190012" })).toMatchObject({ nim: "G64190012" });
+    const salah = tambahPenggunaSchema.safeParse({ ...dasar, nim: "64190012" });
+    expect(salah.success).toBe(false);
+    expect(salah.error?.issues).toEqual([expect.objectContaining({ path: ["nim"], message: PESAN.nim })]);
+    // Bukan anggota tidak punya kolom NIM.
+    expect(tambahPenggunaSchema.parse({ jenis: "luar", nama: "Ibu Pembina", email: "pembina@apps.ipb.ac.id", nim: "X" })).not.toHaveProperty("nim");
   });
 
   it("Sekretaris tidak boleh memakai Tambah pengguna", async () => {

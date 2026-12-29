@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/auth/LoginForm";
 import { BannerDemo } from "@/components/sistem/BannerDemo";
 import { modeDemoPublik } from "@/lib/services/sistem/demo-publik";
 import { DEMO_PASSWORD, DEMO_USERS } from "@/lib/auth/demo-users";
-import { authMode } from "@/lib/env";
+import { authMode, turnstileSiteKey } from "@/lib/env";
 
 export const metadata: Metadata = { title: "Masuk", robots: { index: false } };
 
@@ -41,6 +41,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Search
         <LoginForm
           next={next}
           demo={mode === "demo" ? { password: DEMO_PASSWORD, accounts: DEMO_USERS.map(({ email, nama, label }) => ({ email, nama, label })) } : undefined}
+          captchaSiteKey={turnstileSiteKey()}
         />
       </div>
     </AuthCard>
