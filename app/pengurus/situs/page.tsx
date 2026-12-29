@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/patterns/PageHeader";
 import { IKON_BAGIAN } from "@/components/situs/ikon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { lihatDariPortal } from "@/lib/auth/sesi-publik";
 import { can } from "@/lib/authz/can";
 import { requirePortalUser } from "@/lib/authz/session";
 import { fmtWaktu } from "@/lib/format";
@@ -27,7 +28,7 @@ export default async function Page() {
         breadcrumbs={crumbsFor("pengurus", "/pengurus/situs")}
         actions={
           <Button asChild variant="outline">
-            <a href="/" target="_blank" rel="noopener noreferrer">
+            <a href={lihatDariPortal("/")} target="_blank" rel="noopener noreferrer">
               <ExternalLink data-icon="inline-start" aria-hidden="true" />
               Buka situs
               <span className="sr-only"> (tab baru)</span>

@@ -20,6 +20,13 @@ export function sessionCookieOptions(maxAgeMs: number = IDLE_TIMEOUT_MS) {
   };
 }
 
+/**
+ * Opsi cookie penanda "sedang masuk" (`PENANDA_MASUK`, lihat lib/auth/sesi-publik.ts). Sengaja terbaca
+ * peramban agar halaman publik tahu perlu mengakhiri sesi; isinya hanya "1" dan tidak memberi akses.
+ */
+export function markerCookieOptions(maxAgeMs: number = IDLE_TIMEOUT_MS) {
+  return { ...sessionCookieOptions(maxAgeMs), httpOnly: false };
+}
 /** Murni: apakah aktivitas terakhir sudah melewati batas idle. */
 export function isIdleExpired(lastActiveMs: number, nowMs: number): boolean {
   return nowMs - lastActiveMs > IDLE_TIMEOUT_MS;

@@ -10,7 +10,7 @@ import { ActionForm, SubmitButton, TextField } from "@/components/forms/fields";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { aksiPasangAdmin } from "@/lib/actions/pasang";
-import { PASSWORD_MIN } from "@/lib/auth/form-state";
+import { PASSWORD_ATURAN } from "@/lib/auth/form-state";
 
 function SandiField({ name, label, error, bantuan }: { name: string; label: string; error?: string; bantuan?: string }) {
   const id = `f-${name}`;
@@ -74,7 +74,7 @@ export function PasangForm() {
             />
             {cara === "sandi" ? (
               <>
-                <SandiField name="password" label="Kata sandi" error={e.password} bantuan={`Minimal ${PASSWORD_MIN} karakter.`} />
+                <SandiField name="password" label="Kata sandi" error={e.password} bantuan={PASSWORD_ATURAN} />
                 <SandiField name="konfirmasi" label="Ulangi kata sandi" error={e.konfirmasi} />
               </>
             ) : null}

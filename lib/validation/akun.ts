@@ -1,6 +1,6 @@
 /** Skema Zod akun, penautan Anggota, bidang, jadwal pendaftaran, dan pemasangan awal. Masukan berupa teks FormData. */
 import { z } from "zod";
-import { PASSWORD_MIN } from "@/lib/auth/form-state";
+import { PASSWORD_GALAT_KOMPOSISI, PASSWORD_MIN, sandiBerisiHurufDanAngka } from "@/lib/auth/form-state";
 import { ROLES } from "@/lib/authz/roles";
 import { JENIS_KELAMIN, JENJANG } from "@/lib/validation/anggota";
 
@@ -77,5 +77,6 @@ export const pasangSchema = z
   .superRefine((v, ctx) => {
     if (v.cara !== "sandi") return;
     if (v.password.length < PASSWORD_MIN) ctx.addIssue({ code: "custom", path: ["password"], message: `Kata sandi minimal ${PASSWORD_MIN} karakter` });
+    else if (!sandiBerisiHurufDanAngka(v.password)) ctx.addIssue({ code: "custom", path: ["password"], message: PASSWORD_GALAT_KOMPOSISI });
     else if (v.password !== v.konfirmasi) ctx.addIssue({ code: "custom", path: ["konfirmasi"], message: "Ketik ulang kata sandi yang sama" });
   });

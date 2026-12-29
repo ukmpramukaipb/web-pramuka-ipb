@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { PASSWORD_MIN } from "@/lib/auth/form-state";
+import { PASSWORD_GALAT_KOMPOSISI, PASSWORD_MIN, sandiBerisiHurufDanAngka } from "@/lib/auth/form-state";
 
 /** Pesan generik login (Req 1.2): tidak menyebut bagian mana yang salah. */
 export const LOGIN_GENERIC_ERROR = "Email atau kata sandi salah";
@@ -27,7 +27,8 @@ export const resetPasswordSchema = z
     password: z
       .string()
       .min(PASSWORD_MIN, `Kata sandi minimal ${PASSWORD_MIN} karakter.`)
-      .max(72, "Kata sandi maksimal 72 karakter."),
+      .max(72, "Kata sandi maksimal 72 karakter.")
+      .refine(sandiBerisiHurufDanAngka, PASSWORD_GALAT_KOMPOSISI),
     konfirmasi: z.string(),
     token: z.string().max(2048).optional(),
   })

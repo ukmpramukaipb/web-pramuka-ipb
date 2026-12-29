@@ -23,6 +23,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Spinner } from "@/components/ui/spinner";
 import { Textarea } from "@/components/ui/textarea";
 import { aksiSimpanKonten } from "@/lib/actions/desain";
+import { lihatDariPortal } from "@/lib/auth/sesi-publik";
 import type { ActionState } from "@/lib/services/action-state";
 import { dateKeWaktuWib, type StatusKonten, waktuWibKeDate } from "@/lib/services/konten/aturan";
 import { bersihkanHtml } from "@/lib/services/konten/html";
@@ -317,7 +318,7 @@ export function EditorKonten({ awal, breadcrumbs, maksFoto }: { awal: KontenEdit
             </Button>
             {status === "terbit" ? (
               <Button asChild variant="ghost">
-                <Link href={jenis === "berita" ? urlPublik : "/galeri"} target="_blank" rel="noopener">
+                <Link href={lihatDariPortal(jenis === "berita" ? urlPublik : "/galeri")} target="_blank" rel="noopener">
                   <ExternalLink data-icon="inline-start" aria-hidden="true" />
                   Lihat di situs
                 </Link>

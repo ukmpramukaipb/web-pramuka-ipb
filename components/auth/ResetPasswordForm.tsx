@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Spinner } from "@/components/ui/spinner";
 import { aturUlangSandi } from "@/lib/auth/actions";
-import { INITIAL_AUTH_STATE, PASSWORD_MIN } from "@/lib/auth/form-state";
+import { INITIAL_AUTH_STATE, PASSWORD_ATURAN, PASSWORD_MIN } from "@/lib/auth/form-state";
 import { FormNotice } from "./FormNotice";
 import { PasswordInput } from "./PasswordInput";
 import { useFocusOnError } from "./useFocusOnError";
@@ -60,7 +60,7 @@ export function ResetPasswordForm({ token }: { token?: string }) {
             aria-invalid={errors.password ? true : undefined}
             aria-describedby={errors.password ? "password-galat password-bantuan" : "password-bantuan"}
           />
-          <FieldDescription id="password-bantuan">Minimal {PASSWORD_MIN} karakter. Gabungkan kata yang mudah Anda ingat.</FieldDescription>
+          <FieldDescription id="password-bantuan">{PASSWORD_ATURAN} Gabungkan kata yang mudah Anda ingat dengan angka.</FieldDescription>
           {errors.password ? <FieldError id="password-galat">{errors.password}</FieldError> : null}
         </Field>
         <Field data-invalid={errors.konfirmasi ? true : undefined}>

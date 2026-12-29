@@ -1,11 +1,13 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { writeAccessDenied } from "@/lib/audit";
 import { findDemoUserById } from "@/lib/auth/demo-users";
+import { PENANDA_MASUK } from "@/lib/auth/sesi-publik";
 import {
   ACTIVITY_COOKIE,
   checkActivityToken,
   createActivityToken,
   DEMO_SESSION_COOKIE,
+  markerCookieOptions,
   needsActivityRefresh,
   readDemoSessionToken,
   sessionCookieOptions,
@@ -79,7 +81,10 @@ export async function middleware(request: NextRequest) {
   let activityToken: string | null = null;
   const finish = (res: NextResponse): NextResponse => {
     copyCookies(base, res);
-    if (activityToken) res.cookies.set(ACTIVITY_COOKIE, activityToken, sessionCookieOptions());
+    if (activityToken) {
+      res.cookies.set(ACTIVITY_COOKIE, activityToken, sessionCookieOptions());
+      res.cookies.set(PENANDA_MASUK, "1", markerCookieOptions());
+    }
     return res;
   };
   const terminate = async (reason: string): Promise<NextResponse> => {
@@ -87,6 +92,7 @@ export async function middleware(request: NextRequest) {
     const res = finish(portal ? loginRedirect(request, reason) : NextResponse.next({ request }));
     res.cookies.delete(ACTIVITY_COOKIE);
     res.cookies.delete(DEMO_SESSION_COOKIE);
+    res.cookies.delete(PENANDA_MASUK);
     return res;
   };
 

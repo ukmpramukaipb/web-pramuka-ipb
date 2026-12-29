@@ -10,6 +10,7 @@
  * Langkah yang modulnya belum dibangun terdaftar sebagai no-op; modul terkait menggantinya dengan
  * implementasi (cukup ubah `jalankan` pada entri di `LANGKAH_HARIAN`).
  */
+import { bersihkanBatasPercobaan } from "@/lib/auth/batas-store";
 import { prosesOutbox, type RingkasanOutbox } from "@/lib/notif";
 import { pengingatTenggatDesain } from "@/lib/services/desain/cron";
 import { rekalkulasiHarian } from "@/lib/services/keaktifan";
@@ -41,6 +42,7 @@ const LANGKAH_HARIAN: Langkah[] = [
   { nama: "pengingat_tenggat_desain", pemilik: "Request Desain (tugas 18.2)", jalankan: pengingatTenggatDesain },
   { nama: "peminjaman_terlambat", pemilik: "Inventaris (tugas 19.3)", jalankan: peminjamanTerlambat },
   { nama: "peringatan_rapat_bulanan", pemilik: "Rapat (tugas 11.1)", jalankan: peringatanRapatBulanan },
+  { nama: "bersihkan_batas_percobaan", pemilik: "Keamanan (pembatasan login & atur ulang sandi)", jalankan: bersihkanBatasPercobaan },
 ];
 
 /**

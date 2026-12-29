@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PublicFooter } from "@/components/patterns/PublicFooter";
 import { PublicHeader } from "@/components/patterns/PublicHeader";
+import { BersihkanSesiPortal } from "@/components/situs/BersihkanSesiPortal";
 import { BannerDemo } from "@/components/sistem/BannerDemo";
 import { modeDemoPublik } from "@/lib/services/sistem/demo-publik";
 
@@ -20,6 +21,7 @@ export default function PublikLayout({ children }: { children: React.ReactNode }
         Lewati ke konten utama
       </a>
       {demo ? <BannerDemo /> : null}
+      <BersihkanSesiPortal />
       <PublicHeader />
       <main id="konten" tabIndex={-1} className="flex-1 outline-none">
         {children}

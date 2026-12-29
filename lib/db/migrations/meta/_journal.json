@@ -36,6 +36,13 @@
       "when": 1798345956357,
       "tag": "0004_konten_cms_mudah",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798567536190,
+      "tag": "0005_batas_percobaan",
+      "breakpoints": true
     }
   ]
 }

@@ -218,6 +218,15 @@ Storage Supabase Free 1 GB. Foto dari kamera ponsel bisa 2 sampai 8 MB per foto.
 2. Bila email tidak datang dalam 10 menit (periksa Spam), pemilik akun organisasi masuk ke Supabase > **Authentication > Users**, cari email Admin, buka menu titik tiga, pilih **Send password recovery**.
 3. Bila email tetap tidak datang, kemungkinan SMTP belum dipasang. Ikuti langkah 7 di [Email tidak sampai](#email-tidak-sampai), lalu ulangi langkah 2.
 4. Bila ada Admin lain yang masih bisa masuk, ia juga bisa memberi Peran Admin ke akun pengurus lain (lihat bagian berikut).
+### Akun terkunci atau diminta masuk lagi
+Aturan keamanan masuk yang berlaku sejak 30 Desember 2026:
+- **Salah kata sandi 5 kali dalam 15 menit**: akun dikunci 15 menit, termasuk bila sesudahnya kata sandi benar. Kunci langsung terbuka bila pemilik akun menyimpan kata sandi baru lewat **Lupa kata sandi?**. Admin tidak perlu (dan tidak bisa) membuka kunci secara manual.
+- **Satu jaringan** (mis. Wi-Fi kampus) dibatasi 30 percobaan gagal per 15 menit agar orang tidak bisa menebak banyak akun sekaligus.
+- **Tautan atur ulang sandi**: paling banyak 3 kali per jam untuk satu email dan 10 kali per jam dari satu jaringan.
+- **Membuka situs umum mengakhiri sesi**: Beranda, Tentang, Kegiatan, Galeri, Kontak, dan Daftar membuat pengguna keluar dari portal di perangkat itu. Pusat Bantuan dan tombol **Lihat di situs** dari alat pengurus tidak membuat keluar.
+- **Kata sandi baru** minimal 8 karakter dan berisi huruf dan angka. Aturan yang sama dipasang di Supabase > **Authentication > Sign In / Providers > Email** (Minimum password length 8, Password requirements "Letters and digits"). Jangan dilonggarkan.
+- **Email pemberitahuan** "Kata sandi akun Pramuka IPB Anda telah diubah" dikirim setiap kali kata sandi diubah, termasuk saat anggota baru pertama kali membuat kata sandi. Pengaturannya di Supabase > **Authentication > Emails**, bagian pemberitahuan keamanan **Password changed**.
+- Pemeriksaan kata sandi bocor (HaveIBeenPwned) dan CAPTCHA belum dipasang. Yang pertama butuh Supabase Pro; CAPTCHA (Cloudflare Turnstile, gratis) bisa ditambahkan developer bila ada serangan tebak kata sandi.
 
 ### Mengganti Admin Sistem
 
@@ -396,4 +405,7 @@ Memindahkan repositori GitHub:
 
 - Status job tersimpan di tabel `pengaturan_sistem` kunci `status_sistem` (tanpa migrasi). Pemicu luar memanggil `POST /api/cron/tick` dengan `Authorization: Bearer <CRON_SECRET>`; entri outbox diklaim dengan `FOR UPDATE SKIP LOCKED` sehingga aman tumpang tindih.
 - Cadangan aplikasi dibuat `lib/services/sistem/cadangan.ts` dari seluruh tabel di `lib/db/schema` (tabel baru otomatis ikut). Kolom bernama seperti kata sandi, token, nonce, hash, atau kunci API dibuang.
+- Batas percobaan masuk dan permintaan tautan ada di `lib/auth/batas.ts` (`ATURAN`) dan disimpan di tabel `batas_percobaan` (kunci = HMAC email/IP dengan `AUTH_SECRET`, tanpa email mentah). Percobaan dicatat dulu baru dihitung, jadi permintaan serentak tidak bisa menembus batas. Baris lama dibersihkan tugas harian `bersihkan_batas_percobaan`. Bila basis data gagal, batas sementara memakai memori proses.
+- Keluar otomatis di situs umum dijalankan komponen klien `components/situs/BersihkanSesiPortal.tsx` (bukan middleware, karena Next.js membuang header prefetch sebelum middleware sehingga prefetch `<Link>` ikut mengeluarkan pengguna). Daftar halaman dan pengecualian ada di `lib/auth/sesi-publik.ts`. Cookie `rp_masuk` hanya penanda yang terbaca peramban; isinya "1".
+- `/tautan` hanya menerima sesi dari tautan email (klaim JWT `amr` recovery/invite/otp). Sesi hasil login kata sandi langsung ke API Supabase ditolak agar batas login aplikasi tidak bisa dilewati.
 - Panduan ini dibaca aplikasi dari `docs/PANDUAN-PENGELOLA.md`. Bila judul bagian diubah, perbarui juga jangkar di `lib/services/sistem/types.ts` (`PANDUAN`).

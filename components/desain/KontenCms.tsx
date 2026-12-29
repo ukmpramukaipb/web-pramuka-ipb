@@ -11,6 +11,7 @@ import Link from "next/link";
 import { ActionForm, SubmitButton } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { EmptyState } from "@/components/patterns/EmptyState";
+import { lihatDariPortal } from "@/lib/auth/sesi-publik";
 import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -34,7 +35,8 @@ function keteranganWaktu(item: KontenItem): string {
 function BarisKonten({ item }: { item: KontenItem }) {
   const l = LABEL[item.jenis];
   const hrefUbah = `/pengurus/huminfo/konten/${item.id}`;
-  const hrefLihat = item.status === "terbit" ? (item.jenis === "berita" ? `/kegiatan/${item.slug}` : "/galeri") : `/kegiatan/pratinjau/${item.id}`;
+  const hrefLihat =
+    item.status === "terbit" ? lihatDariPortal(item.jenis === "berita" ? `/kegiatan/${item.slug}` : "/galeri") : `/kegiatan/pratinjau/${item.id}`;
   return (
     <li className="flex flex-col gap-3 rounded-xl border border-border bg-surface p-3.5 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 gap-3">

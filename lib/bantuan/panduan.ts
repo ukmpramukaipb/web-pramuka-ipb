@@ -28,14 +28,20 @@ export const PANDUAN: readonly Panduan[] = [
       { teks: "Lupa kata sandi? Tekan **Lupa kata sandi?** di bawah kolom kata sandi." },
       { teks: "Tulis email terdaftar, lalu tekan **Kirim tautan pengaturan ulang**." },
       { teks: "Buka email dari Pramuka IPB dan tekan tautannya.", catatan: "Tautan berlaku 60 menit dan hanya bisa dipakai satu kali." },
-      { teks: "Tulis kata sandi baru dua kali, lalu tekan **Simpan kata sandi baru**. Setelah itu masuk lagi dengan kata sandi baru." },
+      {
+        teks: "Tulis kata sandi baru dua kali, lalu tekan **Simpan kata sandi baru**. Setelah itu masuk lagi dengan kata sandi baru.",
+        catatan: "Kata sandi baru minimal 8 karakter dan berisi huruf dan angka. Email pemberitahuan dikirim setiap kali kata sandi diubah.",
+      },
     ],
     tips: [
       "Tekan ikon mata di kolom kata sandi untuk melihat apa yang Anda ketik.",
+      "Salah kata sandi 5 kali dalam 15 menit membuat akun dikunci sementara selama 15 menit. Tunggu, atau atur ulang kata sandi lewat **Lupa kata sandi?** agar bisa langsung masuk lagi.",
+      "Tautan atur ulang bisa diminta paling banyak 3 kali per jam untuk satu email. Tautan yang sudah terkirim tetap berlaku 60 menit, jadi periksa dulu kotak masuk dan folder Spam.",
       "Email tidak masuk? Periksa folder Spam atau Promosi. Bila tetap tidak ada, minta Admin Sistem mengirim tautan atur ulang sandi untuk Anda.",
+      "Membuka halaman situs umum (Beranda, Tentang, Kegiatan, Galeri, Kontak, Daftar) membuat Anda otomatis keluar. Untuk kembali ke portal, masuk lagi dengan kata sandi. Pusat Bantuan tidak membuat Anda keluar.",
       "Bila aplikasi tidak dibuka selama 7 hari, Anda perlu masuk lagi. Ini untuk menjaga keamanan akun.",
     ],
-    kataKunci: ["login", "password", "sandi", "lupa", "reset", "tidak bisa masuk", "akun"],
+    kataKunci: ["login", "password", "sandi", "lupa", "reset", "tidak bisa masuk", "akun", "terkunci", "dikunci", "keluar sendiri"],
     terkait: ["atur-ulang-sandi-orang-lain", "kalau-ada-masalah"],
   },
   {
@@ -439,6 +445,7 @@ export const PANDUAN: readonly Panduan[] = [
       "Bila orang itu belum pernah mengaktifkan akunnya, pakai **Kirim ulang undangan**.",
       "Pastikan email di akunnya benar, karena tautan hanya dikirim ke email itu.",
       "Orang itu juga bisa melakukannya sendiri lewat **Lupa kata sandi?** di halaman Masuk.",
+      "Akun terkunci karena salah kata sandi berulang? Kunci terbuka sendiri setelah 15 menit, atau langsung terbuka begitu orang itu menyimpan kata sandi baru dari tautan.",
     ],
     kataKunci: ["reset", "sandi", "password", "lupa", "atur ulang", "tautan", "akun terkunci"],
     terkait: ["masuk-dan-lupa-sandi", "menambah-akun"],
@@ -592,6 +599,14 @@ export const PANDUAN: readonly Panduan[] = [
       {
         tanya: "Email undangan atau atur ulang sandi tidak masuk.",
         jawab: "Periksa folder Spam dan Promosi, lalu tunggu beberapa menit. Bila tetap tidak ada, minta Admin Sistem mengirim ulang.",
+      },
+      {
+        tanya: "Saya tiba-tiba diminta masuk lagi.",
+        jawab: "Ini disengaja demi keamanan. Anda otomatis keluar saat membuka halaman situs umum (Beranda, Tentang, Kegiatan, Galeri, Kontak, Daftar) atau bila aplikasi tidak dibuka selama 7 hari. Masuk lagi dengan email dan kata sandi Anda.",
+      },
+      {
+        tanya: "Muncul tulisan Terlalu banyak percobaan masuk.",
+        jawab: "Kata sandi salah 5 kali dalam 15 menit, jadi akun dikunci sementara. Tunggu 15 menit, atau tekan **Lupa kata sandi?** dan buat kata sandi baru agar bisa langsung masuk.",
       },
       {
         tanya: "Unggah foto atau bukti gagal.",

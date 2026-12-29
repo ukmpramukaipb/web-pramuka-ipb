@@ -1,7 +1,7 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { timingSafeEqual } from "node:crypto";
 import { writeAudit } from "@/lib/audit";
@@ -14,17 +14,20 @@ import { authMode, authSecret, siteUrl } from "@/lib/env";
 import { PESAN_GALAT_UMUM, terjemahkanGalatAuth } from "@/lib/supabase/galat";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { firstFieldErrors, forgotPasswordSchema, LOGIN_GENERIC_ERROR, loginSchema, resetPasswordSchema } from "@/lib/validation/auth";
-import { DEMO_PASSWORD, findDemoUserByEmail } from "./demo-users";
+import { alamatKlien, ATURAN, kunciBatas, menitTunggu, nilaiBatas } from "./batas";
+import { penyimpanBatas } from "./batas-store";
+import { DEMO_PASSWORD, findDemoUserByEmail, findDemoUserById } from "./demo-users";
 import type { AuthFormState } from "./form-state";
-import { dbAttemptStore, type LoginAttemptStore, memoryAttemptStore } from "./login-attempts";
-import { isLocked, recordFailure, recordSuccess, remainingLockMinutes } from "./lockout";
 import { usedResetNonces } from "./reset-nonces";
+import { namaCookieSesi, PENANDA_MASUK } from "./sesi-publik";
+import { sesiDariTautanEmail } from "./tautan";
 import { createResetToken, RESET_TTL_MS, verifyResetToken } from "./reset-token";
 import {
   ACTIVITY_COOKIE,
   createActivityToken,
   createDemoSessionToken,
   DEMO_SESSION_COOKIE,
+  markerCookieOptions,
   RESET_SESSION_COOKIE,
   sessionCookieOptions,
 } from "./session-tokens";
@@ -33,6 +36,21 @@ const NOT_CONFIGURED = "Layanan masuk belum dikonfigurasi. Hubungi Admin Sistem.
 
 function lockMessage(minutes: number): string {
   return `Terlalu banyak percobaan masuk. Demi keamanan, coba lagi dalam ${minutes} menit atau atur ulang kata sandi.`;
+}
+
+function pesanJaringan(minutes: number): string {
+  return `Terlalu banyak percobaan masuk yang gagal dari jaringan ini. Demi keamanan, coba lagi dalam ${minutes} menit.`;
+}
+
+const PESAN_SIBUK = "Layanan masuk sedang sibuk. Tunggu beberapa menit, lalu coba lagi.";
+
+function pesanSalah(sisa: number): string {
+  return sisa <= 2 ? `${LOGIN_GENERIC_ERROR}. Sisa ${sisa} kali percobaan sebelum dikunci sementara.` : LOGIN_GENERIC_ERROR;
+}
+
+/** Galat Supabase karena batas permintaan miliknya sendiri (bukan sandi salah): tidak dihitung sebagai gagal. */
+function galatBatasSupabase(error: { status?: number; code?: string } | null): boolean {
+  return Boolean(error && (error.status === 429 || error.code === "over_request_rate_limit"));
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -47,11 +65,12 @@ async function startSessionCookies(userId: string, demo: boolean): Promise<void>
   const now = Date.now();
   jar.set(ACTIVITY_COOKIE, await createActivityToken(userId, now, secret), sessionCookieOptions());
   if (demo) jar.set(DEMO_SESSION_COOKIE, await createDemoSessionToken(userId, now, secret), sessionCookieOptions());
+  jar.set(PENANDA_MASUK, "1", markerCookieOptions());
 }
 
 async function clearSessionCookies(): Promise<void> {
   const jar = await cookies();
-  for (const name of [ACTIVITY_COOKIE, DEMO_SESSION_COOKIE, RESET_SESSION_COOKIE]) jar.delete(name);
+  for (const name of [ACTIVITY_COOKIE, DEMO_SESSION_COOKIE, RESET_SESSION_COOKIE, PENANDA_MASUK]) jar.delete(name);
 }
 
 /** Login (Req 1.1–1.3). */
@@ -69,11 +88,19 @@ export async function masuk(_prev: AuthFormState, formData: FormData): Promise<A
   const mode = authMode();
   if (mode === "unconfigured") return { status: "error", message: NOT_CONFIGURED, email };
 
-  const store: LoginAttemptStore = mode === "demo" ? memoryAttemptStore : dbAttemptStore;
+  // Batas salah sandi per akun (5 kali / 15 menit) dan per jaringan (30 kali / 15 menit). Percobaan dicatat
+  // sebelum sandi diperiksa agar permintaan serentak tidak bisa menembus batas (lihat lib/auth/batas.ts).
+  const store = penyimpanBatas();
+  const rahasia = authSecret();
   const now = new Date();
-  const lockState = await store.get(email);
-  if (isLocked(lockState, now)) {
-    return { status: "error", message: lockMessage(remainingLockMinutes(lockState, now)), email };
+  const kunciAkun = kunciBatas("masuk:akun", email, rahasia);
+  const kunciJaringan = kunciBatas("masuk:ip", alamatKlien(await headers()), rahasia);
+  const akun = await store.catat(kunciAkun, ATURAN.masukAkun, now);
+  const jaringan = await store.catat(kunciJaringan, ATURAN.masukJaringan, now);
+  if (!akun.hasil.diizinkan || !jaringan.hasil.diizinkan) {
+    await Promise.all([store.hapus(akun.id), store.hapus(jaringan.id)]);
+    const message = !akun.hasil.diizinkan ? lockMessage(menitTunggu(akun.hasil.tungguMs)) : pesanJaringan(menitTunggu(jaringan.hasil.tungguMs));
+    return { status: "error", message, email };
   }
 
   let signedIn: { userId: string; roles: readonly Role[] } | null = null;
@@ -85,6 +112,12 @@ export async function masuk(_prev: AuthFormState, formData: FormData): Promise<A
   } else {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (galatBatasSupabase(error)) {
+      // Batas Supabase (dihitung per alamat server), bukan kesalahan pengguna: jangan dihitung gagal.
+      console.error("[auth] signInWithPassword dibatasi Supabase", error?.message);
+      await Promise.all([store.hapus(akun.id), store.hapus(jaringan.id)]);
+      return { status: "error", message: PESAN_SIBUK, email };
+    }
     if (!error && data.user) {
       const user = await loadSessionUserFromDb(data.user.id);
       if (user) signedIn = { userId: user.id, roles: user.roles };
@@ -93,18 +126,18 @@ export async function masuk(_prev: AuthFormState, formData: FormData): Promise<A
   }
 
   if (!signedIn) {
-    const nextState = recordFailure(lockState, now);
-    await store.save(email, nextState);
-    if (isLocked(nextState, now)) {
-      await writeAudit({ pelakuId: null, aksi: "akun_dikunci", entitas: "akun", entitasId: email, sesudah: { lockedUntil: nextState.lockedUntil } }).catch(
+    if (akun.hasil.sisa === 0) {
+      const berikut = nilaiBatas([now.getTime(), ...akun.sebelumnya], ATURAN.masukAkun, now.getTime());
+      await writeAudit({ pelakuId: null, aksi: "akun_dikunci", entitas: "akun", entitasId: email, sesudah: { tungguMenit: menitTunggu(berikut.tungguMs) } }).catch(
         (e) => console.error("[audit] gagal mencatat akun_dikunci", e),
       );
-      return { status: "error", message: lockMessage(remainingLockMinutes(nextState, now)), email };
+      return { status: "error", message: lockMessage(menitTunggu(berikut.tungguMs)), email };
     }
-    return { status: "error", message: LOGIN_GENERIC_ERROR, email };
+    return { status: "error", message: pesanSalah(akun.hasil.sisa), email };
   }
 
-  await store.save(email, recordSuccess());
+  // Berhasil: hitungan salah sandi akun dikosongkan; percobaan ini tidak dihitung pada batas jaringan.
+  await Promise.all([store.hapusKunci(kunciAkun), store.hapus(jaringan.id)]);
   if (mode === "supabase") {
     await getDb().update(appUser).set({ lastLoginAt: now }).where(eq(appUser.id, signedIn.userId));
   }
@@ -122,6 +155,32 @@ export async function keluar(): Promise<void> {
   redirect("/login?keluar=1");
 }
 
+/**
+ * Dipanggil `BersihkanSesiPortal` saat halaman publik (Beranda, Tentang, dst.) benar-benar ditampilkan:
+ * sesi portal di perangkat ini diakhiri sehingga kembali ke portal wajib memasukkan kata sandi lagi.
+ * Hanya sesi perangkat ini (`scope: "local"`); sesi di perangkat lain tetap. Mengembalikan true bila ada
+ * sesi yang diakhiri.
+ */
+export async function akhiriSesiDiHalamanPublik(): Promise<boolean> {
+  const jar = await cookies();
+  const sesi = jar.getAll().filter((c) => namaCookieSesi(c.name));
+  if (sesi.length === 0) {
+    if (jar.has(PENANDA_MASUK)) jar.delete(PENANDA_MASUK);
+    return false;
+  }
+  if (authMode() === "supabase" && sesi.some((c) => c.name.startsWith("sb-"))) {
+    try {
+      const supabase = await createSupabaseServerClient();
+      await supabase.auth.signOut({ scope: "local" });
+    } catch (e) {
+      console.error("[auth] signOut di halaman publik gagal; cookie tetap dihapus", e);
+    }
+  }
+  for (const c of sesi) jar.delete(c.name);
+  jar.delete(PENANDA_MASUK);
+  return true;
+}
+
 const RESET_SENT =
   "Jika email tersebut terdaftar, tautan pengaturan ulang sudah kami kirim. Tautan berlaku 60 menit dan hanya dapat dipakai satu kali.";
 
@@ -134,6 +193,23 @@ export async function mintaResetSandi(_prev: AuthFormState, formData: FormData):
   const { email } = parsed.data;
   const mode = authMode();
   if (mode === "unconfigured") return { status: "error", message: NOT_CONFIGURED, email };
+
+  // Batas permintaan tautan: 3 kali per email per jam dan 10 kali per jaringan per jam. Dihitung untuk
+  // email apa pun (terdaftar atau tidak) agar pesan tidak membocorkan email terdaftar.
+  const store = penyimpanBatas();
+  const rahasia = authSecret();
+  const now = new Date();
+  const perEmail = await store.catat(kunciBatas("reset:email", email, rahasia), ATURAN.resetEmail, now);
+  const perJaringan = await store.catat(kunciBatas("reset:ip", alamatKlien(await headers()), rahasia), ATURAN.resetJaringan, now);
+  if (!perEmail.hasil.diizinkan || !perJaringan.hasil.diizinkan) {
+    await Promise.all([store.hapus(perEmail.id), store.hapus(perJaringan.id)]);
+    const menit = menitTunggu(Math.max(perEmail.hasil.tungguMs, perJaringan.hasil.tungguMs));
+    return {
+      status: "error",
+      message: `Permintaan tautan terlalu sering. Coba lagi dalam ${menit} menit. Tautan yang sudah terkirim tetap berlaku 60 menit; periksa juga folder Spam atau Promosi.`,
+      email,
+    };
+  }
 
   if (mode === "demo") {
     const demoUser = findDemoUserByEmail(email);
@@ -155,6 +231,17 @@ const LINK_INVALID: Record<"invalid" | "expired" | "used", string> = {
   used: "Tautan pengaturan ulang sudah pernah dipakai. Minta tautan baru.",
 };
 
+/**
+ * Kata sandi baru tersimpan lewat tautan email: kunci salah sandi akun itu dibuka, sesuai pesan kunci
+ * ("coba lagi dalam … menit atau atur ulang kata sandi"). Pemilik tautan sudah membuktikan memegang emailnya.
+ */
+async function bukaKunciMasuk(email: string | null | undefined): Promise<void> {
+  if (!email) return;
+  await penyimpanBatas()
+    .hapusKunci(kunciBatas("masuk:akun", email, authSecret()))
+    .catch((e) => console.error("[auth] gagal membuka kunci masuk setelah ganti sandi", e));
+}
+
 /** Simpan kata sandi baru dari tautan reset (Req 1.4). */
 export async function aturUlangSandi(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const parsed = resetPasswordSchema.safeParse({
@@ -175,6 +262,7 @@ export async function aturUlangSandi(_prev: AuthFormState, formData: FormData): 
     const check = await verifyResetToken(parsed.data.token, now, secret, (n) => used.has(n));
     if (!check.ok) return { status: "error", message: LINK_INVALID[check.reason] };
     used.add(check.nonce);
+    await bukaKunciMasuk(findDemoUserById(check.userId)?.email);
     return {
       status: "success",
       message: `Kata sandi berhasil diubah. Mode demo tidak menyimpan kata sandi baru; tetap masuk dengan "${DEMO_PASSWORD}".`,
@@ -202,6 +290,7 @@ export async function aturUlangSandi(_prev: AuthFormState, formData: FormData): 
   }
 
   jar.delete(RESET_SESSION_COOKIE);
+  await bukaKunciMasuk(data.user.email);
   await writeAudit({ pelakuId: data.user.id, aksi: "ubah_sandi", entitas: "akun", entitasId: data.user.id });
   await supabase.auth.signOut();
   await clearSessionCookies();
@@ -223,6 +312,12 @@ export async function terimaSesiTautan(input: { accessToken: string; refreshToke
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
   if (error || !data.user) return { ok: false, pesan: terjemahkanGalatAuth(error ?? "Tautan tidak berlaku.") };
+  // Hanya sesi dari tautan email. Token hasil login kata sandi (mis. tebakan langsung ke API Supabase)
+  // ditolak agar tidak bisa dipakai melewati pembatasan login aplikasi.
+  if (!sesiDariTautanEmail(data.session?.access_token ?? accessToken)) {
+    await supabase.auth.signOut({ scope: "local" });
+    return { ok: false, pesan: "Tautan tidak berlaku. Minta tautan baru dari halaman Lupa kata sandi." };
+  }
   const jar = await cookies();
   const now = Date.now();
   const secret = authSecret();

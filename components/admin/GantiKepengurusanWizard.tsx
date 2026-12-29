@@ -24,6 +24,7 @@ import {
   aksiSimpanDrafKepengurusan,
   aksiTinjauKepengurusan,
 } from "@/lib/actions/kepengurusan";
+import { lihatDariPortal } from "@/lib/auth/sesi-publik";
 import { ROLE_LABELS } from "@/lib/authz/roles";
 import type { ActionState } from "@/lib/services/action-state";
 import type { DataWizard } from "@/lib/services/organisasi/kepengurusan";
@@ -271,7 +272,7 @@ export function GantiKepengurusanWizard({ data }: { data: DataWizard }) {
         </CardContent>
         <CardFooter className="flex flex-wrap gap-2">
           <Button asChild>
-            <a href="/tentang/struktur" target="_blank" rel="noreferrer">
+            <a href={lihatDariPortal("/tentang/struktur")} target="_blank" rel="noreferrer">
               Lihat struktur di situs
               <ExternalLink data-icon="inline-end" aria-hidden="true" />
             </a>

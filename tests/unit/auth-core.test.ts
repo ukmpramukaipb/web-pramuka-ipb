@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { INITIAL_LOCKOUT, isLocked, LOCK_DURATION_MS, recordFailure, recordSuccess } from "@/lib/auth/lockout";
+import { ATURAN, nilaiBatas } from "@/lib/auth/batas";
 import { createResetToken, RESET_TTL_MS, verifyResetToken } from "@/lib/auth/reset-token";
 import { checkActivityToken, createActivityToken, IDLE_TIMEOUT_MS } from "@/lib/auth/session-tokens";
 import { signToken, verifyToken } from "@/lib/auth/signed-token";
@@ -12,29 +12,35 @@ const SECRET = "rahasia-uji-minimal-tiga-puluh-dua-karakter!!";
 const MIN = 60_000;
 
 describe("penguncian login (Req 1.3)", () => {
-  it("mengunci setelah 5 gagal dalam 15 menit, selama 15 menit", () => {
-    const t0 = new Date("2026-01-01T00:00:00Z");
-    let s = INITIAL_LOCKOUT;
-    for (let i = 0; i < 4; i++) s = recordFailure(s, new Date(t0.getTime() + i * MIN));
-    expect(isLocked(s, new Date(t0.getTime() + 4 * MIN))).toBe(false);
-    const t5 = new Date(t0.getTime() + 5 * MIN);
-    s = recordFailure(s, t5);
-    expect(isLocked(s, t5)).toBe(true);
-    expect(isLocked(s, new Date(t5.getTime() + LOCK_DURATION_MS - 1))).toBe(true);
-    expect(isLocked(s, new Date(t5.getTime() + LOCK_DURATION_MS))).toBe(false);
+  const t0 = Date.UTC(2026, 0, 1);
+  it("mengizinkan 5 percobaan dalam 15 menit lalu menolak yang ke-6", () => {
+    const gagal: number[] = [];
+    for (let i = 0; i < 5; i++) {
+      const r = nilaiBatas(gagal, ATURAN.masukAkun, t0 + i * MIN);
+      expect(r.diizinkan).toBe(true);
+      expect(r.sisa).toBe(4 - i);
+      gagal.push(t0 + i * MIN);
+    }
+    const keenam = nilaiBatas(gagal, ATURAN.masukAkun, t0 + 5 * MIN);
+    expect(keenam.diizinkan).toBe(false);
+    // Bebas lagi saat kegagalan pertama keluar dari jendela 15 menit (menit ke-15).
+    expect(keenam.tungguMs).toBe(10 * MIN);
+    expect(nilaiBatas(gagal, ATURAN.masukAkun, t0 + 15 * MIN).diizinkan).toBe(true);
   });
 
-  it("jendela dimulai ulang bila kegagalan berjarak > 15 menit", () => {
-    const t0 = new Date("2026-01-01T00:00:00Z");
-    let s = INITIAL_LOCKOUT;
-    for (let i = 0; i < 4; i++) s = recordFailure(s, new Date(t0.getTime() + i * MIN));
-    s = recordFailure(s, new Date(t0.getTime() + 16 * MIN));
-    expect(s.failCount).toBe(1);
-    expect(s.lockedUntil).toBeNull();
+  it("kegagalan yang lebih tua dari 15 menit tidak dihitung (jendela bergeser)", () => {
+    const lama = [t0, t0 + MIN, t0 + 2 * MIN, t0 + 3 * MIN];
+    // Menit ke-16: dua kegagalan pertama sudah keluar dari jendela, dua terakhir masih dihitung.
+    expect(nilaiBatas(lama, ATURAN.masukAkun, t0 + 16 * MIN)).toEqual({ diizinkan: true, sisa: 2, tungguMs: 0 });
+    // Menit ke-19: semuanya sudah keluar.
+    expect(nilaiBatas(lama, ATURAN.masukAkun, t0 + 19 * MIN)).toEqual({ diizinkan: true, sisa: 4, tungguMs: 0 });
   });
 
-  it("login berhasil mengosongkan penghitung", () => {
-    expect(recordSuccess()).toEqual(INITIAL_LOCKOUT);
+  it("permintaan tautan atur ulang dibatasi 3 kali per jam per email", () => {
+    const sebelumnya = [t0, t0 + MIN, t0 + 2 * MIN];
+    const r = nilaiBatas(sebelumnya, ATURAN.resetEmail, t0 + 3 * MIN);
+    expect(r.diizinkan).toBe(false);
+    expect(r.tungguMs).toBe(57 * MIN);
   });
 });
 

@@ -15,7 +15,10 @@ export const appUser = pgTable(
     id: uuid("id").primaryKey(),
     email: text("email").notNull(),
     status: statusAkunEnum("status").notNull().default("aktif"),
-    /** Penguncian login (Req 1.3): jumlah gagal dalam jendela 15 menit yang sedang berjalan. */
+    /**
+     * Kolom penguncian lama (Req 1.3). Tidak dipakai lagi sejak pembatasan pindah ke `batas_percobaan`;
+     * dibiarkan agar migrasi tetap aditif.
+     */
     loginFailCount: integer("login_fail_count").notNull().default(0),
     loginFailWindowStart: tstz("login_fail_window_start"),
     lockedUntil: tstz("locked_until"),
@@ -26,6 +29,22 @@ export const appUser = pgTable(
     uniqueIndex("app_user_email_lower_uq").on(sql`lower(${t.email})`),
     check("app_user_login_fail_count_nonneg", sql`${t.loginFailCount} >= 0`),
   ],
+);
+
+/**
+ * Catatan percobaan untuk pembatasan (salah kata sandi, permintaan tautan atur ulang). Satu baris per
+ * percobaan; `kunci` = jenis + HMAC email/IP (lihat `lib/auth/batas.ts`), jadi email dan IP tidak
+ * tersimpan mentah. Menggantikan kolom penguncian di `app_user` yang tidak aman terhadap permintaan
+ * serentak dan tidak mencakup email yang tidak terdaftar. Baris lebih dari 1 hari dihapus cron harian.
+ */
+export const batasPercobaan = pgTable(
+  "batas_percobaan",
+  {
+    id: pk(),
+    kunci: text("kunci").notNull(),
+    waktu: tstz("waktu").notNull().defaultNow(),
+  },
+  (t) => [index("batas_percobaan_kunci_waktu_idx").on(t.kunci, t.waktu)],
 );
 
 export const periode = pgTable(
