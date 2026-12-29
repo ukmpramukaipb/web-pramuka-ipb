@@ -273,6 +273,19 @@ Contoh: memakai `pramuka.ipb.ac.id` alih-alih `pramuka-ipb.vercel.app`.
 6. Ganti alamat di pemicu 15 menit: secret `SITE_URL` di GitHub atau URL job di cron-job.org.
 7. Bila alamat pengirim email juga pindah domain, verifikasi domain baru di Resend dan ubah `EMAIL_FROM`.
 
+## Domain dan email yang terpasang
+
+Susunan yang berjalan sejak 29 Desember 2026:
+
+- **Domain** `pramukaipb.or.id` dibeli di Jagoan Hosting (registrar resmi PANDI) dengan akun Google organisasi. Masa aktif sampai **29 Desember 2027**. Perpanjangan Rp49.000 + PPN per tahun dan perpanjangan otomatis aktif. Bayar tagihannya sebelum jatuh tempo: domain yang terlanjur kedaluwarsa dikenai biaya pemulihan Rp500.000.
+- **DNS** diatur di Jagoan Hosting > **Domains** > `pramukaipb.or.id` > **DNS Management**. Jangan hapus empat catatan milik Resend: TXT `resend._domainkey`, TXT `_dmarc`, CNAME `send`, dan CNAME `rsend`. Tanpa catatan itu email berhenti terkirim.
+- **Resend**: domain `pramukaipb.or.id` berstatus **Verified** (wilayah Tokyo). Kunci API bernama "situs-pramuka-ipb (produksi)" dengan izin Sending access dipakai di Vercel dan di SMTP Supabase.
+- **Pengirim**: `EMAIL_FROM` = `Pramuka IPB <notifikasi@pramukaipb.or.id>`. Alamat ini hanya untuk mengirim. Balasan ke alamat itu tidak diterima siapa pun.
+- **Supabase** > Authentication > SMTP memakai `smtp.resend.com` port 465, username `resend`, pengirim `notifikasi@pramukaipb.or.id`, batas 60 email per jam. Template undangan, atur ulang sandi, dan tautan masuk sudah berbahasa Indonesia.
+- Bila kunci Resend diganti, perbarui di **dua tempat**: Vercel `RESEND_API_KEY` (lalu deploy ulang) dan password SMTP di Supabase.
+
+Situs masih tayang di `pramuka-ipb.vercel.app`. Untuk memindahkannya ke `pramukaipb.or.id`, ikuti langkah di bagian sebelumnya dan pasang catatan DNS dari Vercel di DNS Management Jagoan Hosting.
+
 ## Memperbarui situs dengan aman
 
 Perubahan kode dibuat developer dan dikirim ke GitHub. Vercel membangun dan memasangnya otomatis. Pengelola biasanya hanya perlu dua hal berikut.
@@ -337,7 +350,8 @@ Susunan yang dipakai sekarang (semua milik akun Google organisasi `ukm.pramuka.i
 | GitHub | Repositori **publik** `ukmpramukaipb/web-pramuka-ipb` | `bagirshahab` sebagai *collaborator* (hak tulis) |
 | Vercel | Tim **pramuka ipb** (paket Hobby), proyek `pramuka-ipb`, tersambung ke repositori di atas | Tidak ada (Hobby tidak punya anggota tim) |
 | Supabase | Organisasi milik akun organisasi | Diundang sebagai *Developer* atau *Administrator* saat database dibuat |
-| Resend | Akun organisasi | Tidak perlu |
+| Resend | Akun organisasi (masuk lewat GitHub `ukmpramukaipb`) | Tidak perlu |
+| Jagoan Hosting | Domain `pramukaipb.or.id` dan DNS-nya (masuk lewat Google organisasi) | Tidak perlu |
 
 Kenapa repositori publik: di paket Hobby, Vercel hanya men-deploy commit dari repositori privat bila penulis commit adalah pemilik tim Vercel. Pada repositori publik aturan itu tidak berlaku, jadi perubahan yang dikirim developer ke cabang `main` langsung tayang. Kata sandi dan kunci tidak ada di kode; semuanya di Vercel > Settings > Environment Variables. Bila repositori dijadikan privat, developer perlu Vercel Pro (US$20 per developer per bulan).
 
