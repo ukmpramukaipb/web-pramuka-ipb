@@ -3,7 +3,7 @@
 import { CircleCheck, CircleX, HandHelping, PackagePlus, Pencil, Undo2 } from "lucide-react";
 import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { aksiAjukanPinjam, aksiKembalikanBarang, aksiPutuskanPinjam, aksiTambahBarang, aksiUbahBarang } from "@/lib/actions/inventaris";
 import { KONDISI_BARANG, LABEL_KONDISI_BARANG } from "@/lib/domain/inventaris";
@@ -65,7 +65,7 @@ export function BarangDialog({ barang, kategori }: { barang?: BarangForm; katego
           </datalist>
           <TextField name="lokasi" label="Lokasi simpan (opsional)" maxLength={120} autoComplete="off" defaultValue={barang?.lokasi ?? undefined} error={e.lokasi} />
           <div className="flex flex-col gap-1">
-            <FileUpload name="foto" label="Foto barang (opsional)" accept={FOTO} maxSizeBytes={UPLOAD_RULES.inventaris.maxBytes} description="JPG atau PNG, maksimal 5 MB." />
+            <FileUploadLangsung kategori="inventaris" name="foto" label="Foto barang (opsional)" accept={FOTO} maxSizeBytes={UPLOAD_RULES.inventaris.maxBytes} description="JPG atau PNG, maksimal 5 MB." />
             {e.foto ? <p className="text-sm text-danger-text">{e.foto}</p> : null}
           </div>
         </div>

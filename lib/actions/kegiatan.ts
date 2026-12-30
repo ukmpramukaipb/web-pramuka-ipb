@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import * as kegiatan from "@/lib/services/kegiatan";
 import type { ActionState } from "@/lib/services/action-state";
 import { formToObject, runAction } from "@/lib/services/run-action";
+import { berkasDariForm } from "@/lib/services/unggah";
 
 function segarkan() {
   revalidatePath("/pengurus/program", "layout");
@@ -55,8 +56,7 @@ export async function aksiUbahStatusKegiatan(_: ActionState, fd: FormData): Prom
 
 export async function aksiTambahLaporan(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const foto = fd.get("foto");
-    await kegiatan.tambahLaporan(user, formToObject(fd), foto instanceof File ? foto : null);
+    await kegiatan.tambahLaporan(user, formToObject(fd), await berkasDariForm(fd, "foto", "bukti", user));
     segarkan();
     return { message: "Laporan perkembangan ditambahkan ke linimasa kegiatan." };
   });

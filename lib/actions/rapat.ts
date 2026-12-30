@@ -8,6 +8,7 @@ import * as rapat from "@/lib/services/rapat";
 import * as presensi from "@/lib/services/rapat/presensi";
 import * as risalah from "@/lib/services/rapat/risalah";
 import { formToObject, runAction } from "@/lib/services/run-action";
+import { berkasDariForm } from "@/lib/services/unggah";
 
 const BASE = "/pengurus/rapat";
 
@@ -73,8 +74,7 @@ export async function aksiKoreksiPresensi(_: ActionState, fd: FormData): Promise
 
 export async function aksiAjukanIzin(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const bukti = fd.get("bukti");
-    const rec = await presensi.ajukanIzin(user, formToObject(fd), bukti instanceof File ? bukti : null);
+    const rec = await presensi.ajukanIzin(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
     segarkan();
     return {
       message: rec.status === "Terlambat_diajukan" ? "Izin tercatat sebagai terlambat diajukan; penyelenggara akan memutuskannya manual." : "Pengajuan izin terkirim. Penyelenggara akan memutuskannya.",
@@ -92,9 +92,8 @@ export async function aksiPutuskanIzin(_: ActionState, fd: FormData): Promise<Ac
 
 export async function aksiSimpanRisalah(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    // `formToObject` hanya membawa teks; berkas notulensi diteruskan terpisah.
-    const lampiran = fd.get("lampiran");
-    const r = await risalah.simpanRisalah(user, formToObject(fd), lampiran instanceof File ? lampiran : null);
+    // Berkas notulensi (File atau tiket unggah langsung) diteruskan terpisah dari isian teks.
+    const r = await risalah.simpanRisalah(user, formToObject(fd), await berkasDariForm(fd, "lampiran", "notulensi", user));
     segarkan(String(fd.get("rapatId") ?? ""));
     revalidatePath(`${BASE}/risalah`);
     const bagian = [r.barusajaTerbit ? "Risalah diterbitkan; peserta diberi tahu." : r.diterbitkan ? `Perubahan disimpan sebagai versi ${r.versi}.` : "Draf risalah disimpan."];

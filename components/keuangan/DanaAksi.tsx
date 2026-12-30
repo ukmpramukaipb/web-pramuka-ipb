@@ -4,7 +4,7 @@ import { Banknote, CircleCheck, CircleX, HandCoins, Plus, Target, Trash2 } from 
 import { useId, useMemo, useState } from "react";
 import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -186,7 +186,7 @@ export function CairkanDialog({ id, judul, total, bukuKas, hari }: { id: string;
           <SelectField name="bukuKasId" label="Buku kas sumber" required defaultValue={bukuKas.find((b) => b.nama === "Kas Kegiatan")?.id} placeholder="Pilih buku kas" options={bukuKas.map((b) => ({ value: b.id, label: b.nama }))} error={e.bukuKasId} />
           <TextField name="tanggal" label="Tanggal pencairan" type="date" required defaultValue={hari} error={e.tanggal} />
           <div className="flex flex-col gap-1">
-            <FileUpload name="bukti" label="Bukti pencairan (opsional)" accept={acceptAttribute("bukti").split(",")} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="Tanpa bukti, pengeluaran ditandai “Bukti belum lengkap”." />
+            <FileUploadLangsung kategori="bukti" name="bukti" label="Bukti pencairan (opsional)" accept={acceptAttribute("bukti").split(",")} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="Tanpa bukti, pengeluaran ditandai “Bukti belum lengkap”." />
             {e.bukti ? <p className="text-sm text-danger-text">{e.bukti}</p> : null}
           </div>
           <KonfirmasiNegatif pesan={e.konfirmasiNegatif} />

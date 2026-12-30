@@ -13,7 +13,7 @@ import { AksiDitolakError, parseInput, TidakDitemukanError } from "../errors";
 import { organisasiRepo } from "../organisasi/repo";
 import { usesDatabase } from "../mode";
 import { withTransaction } from "../tx";
-import { UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
+import { type BerkasMasuk, isiBerkas, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
 import { validateUpload } from "@/lib/validation/upload";
 import { bolehKelolaSesi, faseSesi } from "./index";
 import { penyelenggaraUserIds, petaAnggota } from "./konteks";
@@ -151,11 +151,11 @@ export interface IzinItem extends IzinRecord {
  * Simpan Bukti opsional Izin. Mode db: Supabase Storage (tipe dan ukuran divalidasi di server).
  * Mode demo: hanya divalidasi, berkas tidak disimpan (path bertanda `demo/`).
  */
-async function simpanBukti(rapatId: string, file: File | null): Promise<string | null> {
+async function simpanBukti(rapatId: string, file: BerkasMasuk | null): Promise<string | null> {
   if (!file || file.size === 0) return null;
   try {
     if (usesDatabase()) return (await uploadFile("bukti", file, ["izin", rapatId])).path;
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await isiBerkas(file);
     const cek = validateUpload("bukti", { name: file.name, size: bytes.byteLength }, bytes.subarray(0, 16));
     if (!cek.ok) throw new UploadRejectedError(cek.message);
     return `demo/${rapatId}/${crypto.randomUUID()}.${cek.kind}`;
@@ -166,7 +166,7 @@ async function simpanBukti(rapatId: string, file: File | null): Promise<string |
 }
 
 /** Ajukan Izin/Sakit (Req 7.1, 7.2, 7.5). `bukti` opsional (JPG/PNG/PDF ≤ 5 MB). */
-export async function ajukanIzin(user: Actor, input: unknown, bukti: File | null = null) {
+export async function ajukanIzin(user: Actor, input: unknown, bukti: BerkasMasuk | null = null) {
   await authorize(user, "presensi.diri", { anggotaId: user.anggotaId });
   const v = parseInput(izinSchema, input);
   if (!user.anggotaId) throw new AksiDitolakError("Akun Anda belum tertaut ke profil Anggota. Hubungi Sekretaris.");

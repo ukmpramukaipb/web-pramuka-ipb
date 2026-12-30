@@ -4,7 +4,7 @@ import { Ban, Paperclip, Pencil, Plus } from "lucide-react";
 import { useState } from "react";
 import { SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { aksiBatalkanTransaksi, aksiCatatTransaksi, aksiLampirkanBukti, aksiUbahTransaksi } from "@/lib/actions/keuangan";
 import { KATEGORI_PEMASUKAN, KATEGORI_PENGELUARAN } from "@/lib/validation/keuangan";
@@ -24,7 +24,7 @@ export interface OpsiTransaksi {
 function BuktiField({ error, deskripsi }: { error?: string; deskripsi: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <FileUpload name="bukti" label="Bukti transaksi" accept={AKSEPTASI} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description={deskripsi} />
+      <FileUploadLangsung kategori="bukti" name="bukti" label="Bukti transaksi" accept={AKSEPTASI} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description={deskripsi} />
       {error ? <p className="text-sm text-danger-text">{error}</p> : null}
     </div>
   );

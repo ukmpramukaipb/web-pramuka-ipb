@@ -4,7 +4,7 @@
  * Mode demo: berkas divalidasi lalu disimpan di memori proses selama server hidup.
  */
 import "server-only";
-import { createSignedDownloadUrl, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
+import { type BerkasMasuk, createSignedDownloadUrl, isiBerkas, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
 import { MIME_BY_KIND, type UploadCategory, validateUpload } from "@/lib/validation/upload";
 import { defineDemoCollection } from "../demo/store";
 import { AksiDitolakError } from "../errors";
@@ -25,13 +25,13 @@ export interface BerkasTersimpan {
 }
 
 /** Validasi + simpan satu berkas pada kategori upload tertentu; melempar AksiDitolakError bila ditolak. */
-export async function simpanBerkasDesain(category: UploadCategory, file: File, prefix: readonly string[], field = "berkas"): Promise<BerkasTersimpan> {
+export async function simpanBerkasDesain(category: UploadCategory, file: BerkasMasuk, prefix: readonly string[], field = "berkas"): Promise<BerkasTersimpan> {
   try {
     if (usesDatabase()) {
       const stored = await uploadFile(category, file, prefix);
       return { path: stored.path, nama: file.name };
     }
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await isiBerkas(file);
     const cek = validateUpload(category, { name: file.name, size: bytes.byteLength }, bytes.subarray(0, 16));
     if (!cek.ok) throw new UploadRejectedError(cek.message);
     const path = `demo/${prefix.join("/")}/${crypto.randomUUID()}.${cek.kind}`;
@@ -44,7 +44,7 @@ export async function simpanBerkasDesain(category: UploadCategory, file: File, p
 }
 
 /** Simpan beberapa lampiran opsional; berkas kosong dilewati. */
-export async function simpanLampiran(files: readonly File[], prefix: readonly string[]): Promise<BerkasTersimpan[]> {
+export async function simpanLampiran(files: readonly BerkasMasuk[], prefix: readonly string[]): Promise<BerkasTersimpan[]> {
   const out: BerkasTersimpan[] = [];
   for (const f of files) {
     if (!f || f.size === 0) continue;

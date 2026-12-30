@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { CircleCheck, CircleX, PackageCheck, Play, RotateCcw, Upload, UserCheck } from "lucide-react";
 import { ActionForm, SelectField, SubmitButton, TextareaField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { aksiMintaRevisi, aksiMulaiKerjakan, aksiSelesaikanRequest, aksiSetujuiDesain, aksiTerimaRequest, aksiTolakRequest, aksiUnggahVersi } from "@/lib/actions/desain";
 import { acceptAttribute, UPLOAD_RULES } from "@/lib/validation/upload";
@@ -106,7 +106,7 @@ export function UnggahVersiDialog({ id, judul, versiBerikut, ukuran = "sm" }: { 
       {(e) => (
         <>
           <div className="flex flex-col gap-1">
-            <FileUpload name="berkas" label="Berkas hasil desain" required accept={acceptAttribute("desain").split(",")} maxSizeBytes={UPLOAD_RULES.desain.maxBytes} />
+            <FileUploadLangsung kategori="desain" name="berkas" label="Berkas hasil desain" required accept={acceptAttribute("desain").split(",")} maxSizeBytes={UPLOAD_RULES.desain.maxBytes} />
             {e.berkas ? <p className="text-sm text-danger-text">{e.berkas}</p> : null}
           </div>
           <TextareaField name="catatan" label="Catatan untuk pemohon (opsional)" rows={2} maxLength={500} error={e.catatan} />

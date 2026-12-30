@@ -9,7 +9,7 @@
 import "server-only";
 import { authorize } from "@/lib/authz/guard";
 import type { SessionUser } from "@/lib/authz/types";
-import { downloadBytes, removeFile, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
+import { type BerkasMasuk, downloadBytes, isiBerkas, removeFile, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
 import { bersihkanNamaBerkas, type FileKind, kindFromFilename, MIME_BY_KIND, UPLOAD_RULES, validateUpload } from "@/lib/validation/upload";
 import { defineDemoCollection } from "../demo/store";
 import { AksiDitolakError, TidakDitemukanError } from "../errors";
@@ -39,7 +39,7 @@ function namaTampil(asli: string, kind: FileKind): string {
  * Validasi lalu simpan berkas notulensi baru. Input file tanpa pilihan (ukuran 0) → null.
  * Ditolak (tipe/ukuran) → AksiDitolakError pada field `lampiran`.
  */
-export async function simpanNotulensi(rapatId: string, file: File | null): Promise<LampiranTersimpan | null> {
+export async function simpanNotulensi(rapatId: string, file: BerkasMasuk | null): Promise<LampiranTersimpan | null> {
   if (!file || file.size === 0) return null;
   try {
     if (usesDatabase()) {
@@ -51,7 +51,7 @@ export async function simpanNotulensi(rapatId: string, file: File | null): Promi
       const cek = validateUpload("notulensi", file, new Uint8Array());
       throw new UploadRejectedError(cek.ok ? "Berkas ditolak." : cek.message);
     }
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await isiBerkas(file);
     const cek = validateUpload("notulensi", { name: file.name, size: bytes.byteLength }, bytes.subarray(0, 16));
     if (!cek.ok) throw new UploadRejectedError(cek.message);
     const path = `demo/notulensi/${rapatId}/${crypto.randomUUID()}.${cek.kind}`;

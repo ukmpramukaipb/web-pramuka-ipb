@@ -3,7 +3,7 @@
 import { CircleCheck, CircleX, Paperclip, Settings2, Upload } from "lucide-react";
 import { ActionForm, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { aksiCatatBayarIuran, aksiTetapkanNominalIuran, aksiUnggahBuktiIuran, aksiVerifikasiIuran } from "@/lib/actions/keuangan";
 import { fmtRupiah } from "@/lib/format";
@@ -96,7 +96,7 @@ export function UnggahBuktiIuranDialog({ id, bulan, ulang }: { id: string; bulan
     >
       {(e) => (
         <div className="flex flex-col gap-1">
-          <FileUpload name="bukti" label="Bukti transfer" required accept={acceptAttribute("bukti").split(",")} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="JPG, PNG, atau PDF, maksimal 5 MB." />
+          <FileUploadLangsung kategori="bukti" name="bukti" label="Bukti transfer" required accept={acceptAttribute("bukti").split(",")} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="JPG, PNG, atau PDF, maksimal 5 MB." />
           {e.bukti ? <p className="text-sm text-danger-text">{e.bukti}</p> : null}
         </div>
       )}

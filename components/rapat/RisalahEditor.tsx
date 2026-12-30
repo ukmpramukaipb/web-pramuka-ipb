@@ -3,7 +3,7 @@
 import { ExternalLink, ListPlus, Paperclip, Save, Trash2 } from "lucide-react";
 import { useId, useState } from "react";
 import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { urlNotulensi } from "@/components/rapat/TautanNotulensi";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -111,7 +111,8 @@ export function RisalahEditor({ rapatId, isi, diterbitkan, versi, anggota, hariI
                     </div>
                   </div>
                 ) : null}
-                <FileUpload
+                <FileUploadLangsung
+                  kategori="notulensi"
                   name="lampiran"
                   label={lampiran ? "Ganti dengan berkas lain (opsional)" : "Berkas notulensi (opsional)"}
                   accept={ACCEPT_NOTULENSI}

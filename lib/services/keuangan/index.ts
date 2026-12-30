@@ -8,6 +8,7 @@ import { can } from "@/lib/authz/can";
 import { authorize } from "@/lib/authz/guard";
 import type { Role } from "@/lib/authz/roles";
 import type { SessionUser } from "@/lib/authz/types";
+import type { BerkasMasuk } from "@/lib/supabase/storage";
 import {
   akanNegatif,
   batalkanTransaksi as batalkanDomain,
@@ -233,7 +234,7 @@ export async function opsiFormTransaksi(user: Actor) {
 /* ---------------- Tulis: Transaksi (Req 17) ---------------- */
 
 /** Simpan Transaksi; Pengeluaran tanpa bukti ditandai "Bukti belum lengkap" (Req 17.2); saldo negatif perlu konfirmasi (Req 17.5). */
-export async function catatTransaksi(user: Actor, input: unknown, bukti: File | null = null) {
+export async function catatTransaksi(user: Actor, input: unknown, bukti: BerkasMasuk | null = null) {
   await authorize(user, "keuangan.kelola");
   const v = parseInput(transaksiBaruSchema, input);
   const k = await muatKonteks();
@@ -311,7 +312,7 @@ export async function batalkanTransaksi(user: Actor, input: unknown) {
 }
 
 /** Lampirkan bukti pada Transaksi yang bukti belum lengkap (daftar tunggakan bukti, Req 17.2, 17.7). */
-export async function lampirkanBukti(user: Actor, input: unknown, bukti: File | null) {
+export async function lampirkanBukti(user: Actor, input: unknown, bukti: BerkasMasuk | null) {
   await authorize(user, "keuangan.kelola");
   const v = parseInput(buktiTransaksiSchema, input);
   const t = await muatTransaksi(v.id);
@@ -540,7 +541,7 @@ export async function putusPengajuan(user: Actor, input: unknown, now = new Date
 }
 
 /** Cairkan pengajuan yang Disetujui sebagai Pengeluaran tertaut (Req 18.3). */
-export async function cairkanPengajuan(user: Actor, input: unknown, bukti: File | null = null, now = new Date()) {
+export async function cairkanPengajuan(user: Actor, input: unknown, bukti: BerkasMasuk | null = null, now = new Date()) {
   await authorize(user, "keuangan.kelola");
   const v = parseInput(cairkanPengajuanSchema, input);
   const p = await keuanganRepo().getPengajuan(v.id);
@@ -728,7 +729,7 @@ export async function verifikasiIuran(user: Actor, input: unknown, now = new Dat
 }
 
 /** Anggota mengunggah bukti transfer Iuran miliknya → Menunggu Verifikasi (Req 19.5). */
-export async function unggahBuktiIuran(user: Actor, input: unknown, bukti: File | null, now = new Date()) {
+export async function unggahBuktiIuran(user: Actor, input: unknown, bukti: BerkasMasuk | null, now = new Date()) {
   const v = parseInput(buktiIuranSchema, input);
   const iuran = await muatIuran(v.id);
   await authorize(user, "iuran.diri", { anggotaId: iuran.anggotaId });

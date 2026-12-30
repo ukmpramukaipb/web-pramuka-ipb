@@ -32,6 +32,10 @@ interface FileUploadProps {
    * Tanpa prop ini, berkas hanya divalidasi lalu dikirim bersama form.
    */
   onUpload?: (file: File, onProgress: (percent: number) => void) => Promise<void>;
+  /** Dipanggil saat berkas yang sudah dipilih dibuang: tombol hapus, atau berkas pengganti ditolak. */
+  onClear?: () => void;
+  /** Teks setelah `onUpload` berhasil. */
+  successText?: string;
   className?: string;
 }
 
@@ -77,6 +81,8 @@ export function FileUpload({
   required,
   disabled,
   onUpload,
+  onClear,
+  successText = "Berkas berhasil diunggah.",
   className,
 }: FileUploadProps) {
   const id = useId();
@@ -91,6 +97,7 @@ export function FileUpload({
     if (invalid) {
       setState({ status: invalid, file });
       if (inputRef.current) inputRef.current.value = "";
+      onClear?.();
       return;
     }
     if (!onUpload) {
@@ -110,6 +117,7 @@ export function FileUpload({
   function reset() {
     setState({ status: "idle" });
     if (inputRef.current) inputRef.current.value = "";
+    onClear?.();
   }
 
   function onInputChange(event: React.ChangeEvent<HTMLInputElement>) {
@@ -205,7 +213,7 @@ export function FileUpload({
                 </div>
               ) : null}
               {state.status === "siap" ? <p className="text-xs text-muted-foreground">Siap dikirim bersama formulir.</p> : null}
-              {state.status === "sukses" ? <p className="text-xs text-success-text">Berkas berhasil diunggah.</p> : null}
+              {state.status === "sukses" ? <p className="text-xs text-success-text">{successText}</p> : null}
               {state.status === "terlalu-besar" ? (
                 <p className="text-xs text-danger-text">
                   Ukuran berkas melebihi batas {formatBytes(maxSizeBytes)}. Kompres atau pilih berkas lain.

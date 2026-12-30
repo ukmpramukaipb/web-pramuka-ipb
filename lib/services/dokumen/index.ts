@@ -11,6 +11,7 @@ import { writeAccessDenied } from "@/lib/audit";
 import { can, ForbiddenError } from "@/lib/authz/can";
 import { authorize } from "@/lib/authz/guard";
 import type { SessionUser } from "@/lib/authz/types";
+import type { BerkasMasuk } from "@/lib/supabase/storage";
 import {
   bolehBacaDokumen,
   cocokKataKunci,
@@ -153,7 +154,7 @@ export async function daftarDokumen(user: Actor, query: unknown) {
   };
 }
 
-function wajibBerkas(file: File | null, field = "berkas"): File {
+function wajibBerkas(file: BerkasMasuk | null, field = "berkas"): BerkasMasuk {
   if (!file || file.size === 0) throw new AksiDitolakError("Pilih berkas yang akan diunggah.", field);
   return file;
 }
@@ -172,7 +173,7 @@ async function kegiatanValid(kegiatanId: string | null) {
 }
 
 /** Unggah dokumen arsip (Req 26.2, 26.6): judul, jenis, Periode, dan tingkat akses wajib; berkas ≤ 25 MB. */
-export async function unggahDokumen(user: Actor, input: unknown, file: File | null) {
+export async function unggahDokumen(user: Actor, input: unknown, file: BerkasMasuk | null) {
   const v = parseInput(unggahDokumenSchema, input);
   await authorize(user, "dokumen.kelola", { bidangId: v.bidangId, kegiatanId: v.kegiatanId });
   if (v.jenis === "Surat_Keluar") throw new AksiDitolakError("Surat Keluar dibuat lewat formulir Surat Keluar agar nomornya otomatis.", "jenis");
@@ -214,7 +215,7 @@ async function userIdsPeran(role: "Sekretaris"): Promise<string[]> {
  * Unggah LPJ untuk Tugas "Unggah LPJ Kegiatan/Delegasi" (Req 26.5): dokumen diarsipkan dan Tugas berpindah ke
  * "selesai menunggu verifikasi". Hanya penerima Tugas. Sekretaris memverifikasi lewat halaman Tugas.
  */
-export async function unggahLpj(user: Actor, input: unknown, file: File | null, now = new Date()) {
+export async function unggahLpj(user: Actor, input: unknown, file: BerkasMasuk | null, now = new Date()) {
   const v = parseInput(unggahLpjSchema, input);
   const tugas = await tugasRepo().get(v.tugasId);
   if (!tugas) throw new TidakDitemukanError("Tugas tidak ditemukan.");
@@ -298,7 +299,7 @@ export async function daftarSurat(user: Actor, query: unknown, now = new Date())
  * Buat Surat Keluar dengan nomor urut otomatis sesuai format Admin_Sistem (Req 26.4). Urut terakhir dibaca
  * (kunci baris pada mode db) dan nomor disimpan dalam satu transaksi; indeks unik (tahun, urut) menjamin nomor unik.
  */
-export async function buatSuratKeluar(user: Actor, input: unknown, file: File | null, now = new Date()) {
+export async function buatSuratKeluar(user: Actor, input: unknown, file: BerkasMasuk | null, now = new Date()) {
   const v = parseInput(suratKeluarSchema, input);
   await authorize(user, "surat.kelola", { bidangId: v.bidangId, kegiatanId: v.kegiatanId });
   const periode = await organisasiRepo().periodeAktif();
@@ -340,7 +341,7 @@ export async function buatSuratKeluar(user: Actor, input: unknown, file: File | 
 }
 
 /** Catat Surat Masuk beserta berkas pindaiannya (tanpa penomoran otomatis). */
-export async function catatSuratMasuk(user: Actor, input: unknown, file: File | null) {
+export async function catatSuratMasuk(user: Actor, input: unknown, file: BerkasMasuk | null) {
   const v = parseInput(suratMasukSchema, input);
   await authorize(user, "surat.kelola");
   const periode = await organisasiRepo().periodeAktif();
@@ -371,7 +372,7 @@ export async function catatSuratMasuk(user: Actor, input: unknown, file: File | 
 }
 
 /** Lampirkan berkas pada surat yang sudah bernomor tetapi belum punya berkas. */
-export async function lampirkanBerkasSurat(user: Actor, input: unknown, file: File | null) {
+export async function lampirkanBerkasSurat(user: Actor, input: unknown, file: BerkasMasuk | null) {
   const v = parseInput(idDokumenSchema, input);
   await authorize(user, "surat.kelola");
   const d = await dokumenRepo().get(v.id);

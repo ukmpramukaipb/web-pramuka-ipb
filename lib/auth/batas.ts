@@ -17,6 +17,8 @@ export interface AturanBatas {
 const MENIT = 60_000;
 
 export const ATURAN = {
+  /** Tiket unggah berkas langsung ke Storage per akun (`lib/services/unggah.ts`). */
+  unggah: { maks: 60, jendelaMs: 60 * MENIT },
   /** Salah kata sandi per akun: 5 kali dalam 15 menit, lalu dikunci sementara. */
   masukAkun: { maks: 5, jendelaMs: 15 * MENIT },
   /** Salah kata sandi per jaringan (IP): longgar karena Wi-Fi kampus dipakai banyak anggota. */

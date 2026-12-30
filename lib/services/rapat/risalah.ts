@@ -2,6 +2,7 @@
 import "server-only";
 import { authorize } from "@/lib/authz/guard";
 import type { SessionUser } from "@/lib/authz/types";
+import type { BerkasMasuk } from "@/lib/supabase/storage";
 import { hitungKuorum } from "@/lib/domain/presensi";
 import { kirimNotifikasi } from "@/lib/notif";
 import { periksaIsiRisalah, risalahSchema } from "@/lib/validation/rapat";
@@ -91,7 +92,7 @@ export type PerubahanLampiran = "baru" | "dihapus" | "tetap";
  * Berkas baru diunggah SEBELUM transaksi; bila transaksi gagal, berkas itu dihapus lagi. Berkas lama yang diganti
  * atau dihapus baru dibersihkan dari penyimpanan setelah transaksi berhasil (kegagalan hanya dicatat di log).
  */
-export async function simpanRisalah(user: Actor, input: unknown, lampiran: File | null = null, now = new Date()) {
+export async function simpanRisalah(user: Actor, input: unknown, lampiran: BerkasMasuk | null = null, now = new Date()) {
   const v = parseInput(risalahSchema, input);
   const repo = rapatRepo();
   const rapat = await repo.get(v.rapatId);

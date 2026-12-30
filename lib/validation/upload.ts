@@ -5,8 +5,11 @@
  * - desain  : versi desain Huminfo — JPG, PNG, PDF ≤ 25 MB
  * - inventaris: foto barang inventaris — JPG, PNG ≤ 5 MB (bucket `dokumen`)
  * - notulensi : lampiran notulensi Risalah_Rapat — PDF, DOCX, JPG, PNG ≤ 4 MB (bucket `dokumen`, awalan
- *               `notulensi/<rapatId>/`). Dikirim lewat Server Action, jadi tetap di bawah batas badan
- *               permintaan Vercel (~4,5 MB).
+ *               `notulensi/<rapatId>/`).
+ *
+ * Formulir mengunggah berkas langsung dari peramban ke Supabase Storage (awalan `sementara/<userId>/`, lihat
+ * `lib/unggah/tiket.ts` dan `lib/services/unggah.ts`), jadi batas di sini tidak dibatasi badan permintaan Vercel
+ * (~4,5 MB); Server Action hanya menerima tiketnya lalu memindahkan berkas ke path akhir.
  *
  * Server memverifikasi tipe dari *magic bytes*, bukan dari MIME/ekstensi kiriman klien.
  */
@@ -29,7 +32,7 @@ export const UPLOAD_RULES = {
   desain: { bucket: "desain", maxBytes: 25 * MB, kinds: ["jpg", "png", "pdf"] },
   /** Foto barang inventaris (Req 27.1): disimpan di bucket `dokumen` pada awalan `inventaris/`. */
   inventaris: { bucket: "dokumen", maxBytes: 5 * MB, kinds: ["jpg", "png"] },
-  /** Lampiran notulensi Risalah_Rapat. Jangan dinaikkan di atas 4 MB: Vercel menolak badan permintaan > ~4,5 MB. */
+  /** Lampiran notulensi Risalah_Rapat. */
   notulensi: { bucket: "dokumen", maxBytes: 4 * MB, kinds: ["pdf", "docx", "jpg", "png"] },
 } as const satisfies Record<string, { bucket: string; maxBytes: number; kinds: readonly FileKind[] }>;
 
@@ -95,17 +98,42 @@ function allowedLabel(category: UploadCategory): string {
   return UPLOAD_RULES[category].kinds.map((k) => k.toUpperCase()).join(", ");
 }
 
+export function isUploadCategory(value: unknown): value is UploadCategory {
+  return typeof value === "string" && Object.hasOwn(UPLOAD_RULES, value);
+}
+
+/** Pesan penolakan ukuran, sama di peramban, tiket unggah, dan server. */
+export function pesanTerlaluBesar(category: UploadCategory): string {
+  return `Berkas terlalu besar. Ukuran maksimal ${formatMb(UPLOAD_RULES[category].maxBytes)}.`;
+}
+
+export function pesanTipeSalah(category: UploadCategory): string {
+  return `Tipe berkas tidak didukung. Gunakan ${allowedLabel(category)}.`;
+}
+
+/**
+ * Pemeriksaan awal sebelum isi berkas tersedia (tiket unggah langsung): ukuran dan ekstensi nama saja.
+ * Isi (magic bytes) tetap diperiksa `validateUpload` setelah berkas terunggah.
+ */
+export function periksaNamaUkuran(category: UploadCategory, file: { name: string; size: number }): { ok: true; kind: FileKind } | { ok: false; message: string } {
+  const rule = UPLOAD_RULES[category];
+  if (!(file.size > 0)) return { ok: false, message: "Berkas kosong. Pilih berkas lain." };
+  if (file.size > rule.maxBytes) return { ok: false, message: pesanTerlaluBesar(category) };
+  const kind = kindFromFilename(file.name);
+  const allowed: readonly FileKind[] = rule.kinds;
+  if (!kind || !allowed.includes(kind)) return { ok: false, message: pesanTipeSalah(category) };
+  return { ok: true, kind };
+}
+
 /** Validasi ukuran dan tipe. `head` = minimal 8 byte pertama berkas. */
 export function validateUpload(category: UploadCategory, file: { name: string; size: number }, head: Uint8Array): UploadCheck {
   const rule = UPLOAD_RULES[category];
   if (file.size <= 0) return { ok: false, message: "Berkas kosong. Pilih berkas lain." };
-  if (file.size > rule.maxBytes) {
-    return { ok: false, message: `Berkas terlalu besar. Ukuran maksimal ${formatMb(rule.maxBytes)}.` };
-  }
+  if (file.size > rule.maxBytes) return { ok: false, message: pesanTerlaluBesar(category) };
   const kind = sniffKind(head, file.name);
   const allowed: readonly FileKind[] = rule.kinds;
   if (!kind || !allowed.includes(kind) || kindFromFilename(file.name) !== kind) {
-    return { ok: false, message: `Tipe berkas tidak didukung. Gunakan ${allowedLabel(category)}.` };
+    return { ok: false, message: pesanTipeSalah(category) };
   }
   return { ok: true, kind, mime: MIME_BY_KIND[kind] };
 }

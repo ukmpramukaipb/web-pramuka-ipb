@@ -9,6 +9,7 @@ import "server-only";
 import { can, ForbiddenError } from "@/lib/authz/can";
 import { authorize } from "@/lib/authz/guard";
 import type { SessionUser } from "@/lib/authz/types";
+import type { BerkasMasuk } from "@/lib/supabase/storage";
 import { writeAccessDenied } from "@/lib/audit";
 import {
   bebanKerja,
@@ -400,7 +401,7 @@ export interface HasilAjukan {
 }
 
 /** Kirim Request_Desain: tiket `HMI-TAHUN-URUT` dibuat dalam transaksi; Kepala_Bidang Huminfo diberi tahu (Req 22.1–22.4). */
-export async function ajukanRequest(user: Actor, input: unknown, lampiran: readonly File[] = [], now = new Date()): Promise<HasilAjukan> {
+export async function ajukanRequest(user: Actor, input: unknown, lampiran: readonly BerkasMasuk[] = [], now = new Date()): Promise<HasilAjukan> {
   await authorize(user, "desain.ajukan");
   const v = parseInput(requestBaruSchema, input);
 
@@ -492,7 +493,7 @@ interface OpsiAksi {
   pengerjaId?: string;
   alasan?: string;
   catatan?: string;
-  berkas?: File | null;
+  berkas?: BerkasMasuk | null;
   now?: Date;
 }
 
@@ -623,7 +624,7 @@ export const tolakRequest = async (user: Actor, input: unknown, now?: Date) => {
   return proses(user, v.id, "tolak", { alasan: v.alasan, now });
 };
 export const mulaiKerjakan = async (user: Actor, input: unknown, now?: Date) => proses(user, parseInput(aksiSederhanaSchema, input).id, "mulai", { now });
-export const unggahVersi = async (user: Actor, input: unknown, berkas: File | null, now?: Date) => {
+export const unggahVersi = async (user: Actor, input: unknown, berkas: BerkasMasuk | null, now?: Date) => {
   const v = parseInput(versiSchema, input);
   return proses(user, v.id, "unggah", { berkas, catatan: v.catatan, now });
 };

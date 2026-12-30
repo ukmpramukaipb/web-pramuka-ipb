@@ -3,7 +3,7 @@
 import { FilePlus2, FileUp, Mail, Paperclip, Upload } from "lucide-react";
 import { SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { aksiBuatSuratKeluar, aksiCatatSuratMasuk, aksiLampirkanBerkasSurat, aksiUnggahDokumen, aksiUnggahLpj } from "@/lib/actions/dokumen";
 import { acceptAttribute, UPLOAD_RULES } from "@/lib/validation/upload";
@@ -28,7 +28,7 @@ const BERKAS_DOKUMEN = acceptAttribute("dokumen").split(",");
 function KolomBerkas({ wajib, galat, label = "Berkas" }: { wajib?: boolean; galat?: string; label?: string }) {
   return (
     <div className="flex flex-col gap-1">
-      <FileUpload name="berkas" label={label} required={wajib} accept={BERKAS_DOKUMEN} maxSizeBytes={UPLOAD_RULES.dokumen.maxBytes} description="PDF, DOCX, XLSX, PPTX, JPG, atau PNG, maksimal 25 MB." />
+      <FileUploadLangsung kategori="dokumen" name="berkas" label={label} required={wajib} accept={BERKAS_DOKUMEN} maxSizeBytes={UPLOAD_RULES.dokumen.maxBytes} description="PDF, DOCX, XLSX, PPTX, JPG, atau PNG, maksimal 25 MB." />
       {galat ? <p className="text-sm text-danger-text">{galat}</p> : null}
     </div>
   );

@@ -9,6 +9,7 @@ import "server-only";
 import { can } from "@/lib/authz/can";
 import { authorize } from "@/lib/authz/guard";
 import type { SessionUser } from "@/lib/authz/types";
+import type { BerkasMasuk } from "@/lib/supabase/storage";
 import { EntitasTidakValidError, StokTidakCukupError, ValidasiDomainError } from "@/lib/domain/errors";
 import { ajukanPinjam, type Barang, jumlahDipinjam, jumlahTersedia, kembalikan, type Peminjaman as PeminjamanDomain } from "@/lib/domain/inventaris";
 import { kunciTanggalWIB } from "@/lib/domain/waktu";
@@ -141,13 +142,13 @@ export async function daftarPeminjaman(user: Actor, now = new Date()) {
 
 /* ---------------- Barang ---------------- */
 
-async function simpanFoto(foto: File | null): Promise<string | null> {
+async function simpanFoto(foto: BerkasMasuk | null): Promise<string | null> {
   if (!foto || foto.size === 0) return null;
   return (await simpanBerkas("inventaris", foto, ["inventaris"], "foto")).path;
 }
 
 /** Tambah barang (Req 27.1). Kode harus unik tanpa membedakan huruf besar/kecil. */
-export async function tambahBarang(user: Actor, input: unknown, foto: File | null) {
+export async function tambahBarang(user: Actor, input: unknown, foto: BerkasMasuk | null) {
   await authorize(user, "inventaris.kelola");
   const v = parseInput(barangBaruSchema, input);
   if (await inventarisRepo().findBarangByKode(v.kode)) throw new AksiDitolakError(`Kode ${v.kode} sudah dipakai barang lain.`, "kode");
@@ -160,7 +161,7 @@ export async function tambahBarang(user: Actor, input: unknown, foto: File | nul
 }
 
 /** Ubah data barang. Jumlah total tidak boleh lebih kecil dari jumlah yang sedang dipinjam (Req 27.5). */
-export async function ubahBarang(user: Actor, input: unknown, foto: File | null, now = new Date()) {
+export async function ubahBarang(user: Actor, input: unknown, foto: BerkasMasuk | null, now = new Date()) {
   await authorize(user, "inventaris.kelola");
   const v = parseInput(ubahBarangSchema, input);
   const sebelum = await inventarisRepo().getBarang(v.id);

@@ -6,11 +6,9 @@ import type { ActionState } from "@/lib/services/action-state";
 import * as desain from "@/lib/services/desain";
 import * as konten from "@/lib/services/desain/konten";
 import { formToObject, runAction } from "@/lib/services/run-action";
+import { banyakBerkasDariForm, berkasDariForm } from "@/lib/services/unggah";
 
-const berkas = (fd: FormData, nama: string) => {
-  const f = fd.get(nama);
-  return f instanceof File ? f : null;
-};
+/** Media konten (foto berita/album) tetap dikirim bersama formulir; fotonya sudah dikecilkan di peramban. */
 const banyakBerkas = (fd: FormData, nama: string) => fd.getAll(nama).filter((f): f is File => f instanceof File);
 
 /** Segarkan halaman publik yang memuat konten, termasuk halaman detail berita (slug kini dan slug lama). */
@@ -36,7 +34,7 @@ function pesanSimpan(r: konten.HasilSimpanKonten): string {
 
 export async function aksiAjukanRequest(_: ActionState<{ id: string }>, fd: FormData): Promise<ActionState<{ id: string }>> {
   return runAction(async (user) => {
-    const r = await desain.ajukanRequest(user, formToObject(fd), banyakBerkas(fd, "lampiran"));
+    const r = await desain.ajukanRequest(user, formToObject(fd), await banyakBerkasDariForm(fd, "lampiran", "desain", user));
     return { message: `Request ${r.nomorTiket} terkirim${r.mendesak ? " dengan label Mendesak" : ""}. Kepala Bidang Huminfo sudah diberi tahu.`, data: { id: r.id } };
   });
 }
@@ -64,7 +62,7 @@ export async function aksiMulaiKerjakan(_: ActionState, fd: FormData): Promise<A
 
 export async function aksiUnggahVersi(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const r = await desain.unggahVersi(user, formToObject(fd), berkas(fd, "berkas"));
+    const r = await desain.unggahVersi(user, formToObject(fd), await berkasDariForm(fd, "berkas", "desain", user));
     return { message: `Versi ${r.versi} diunggah. ${r.nomorTiket} menunggu review pemohon.` };
   });
 }

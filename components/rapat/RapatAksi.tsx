@@ -3,7 +3,7 @@
 import { Ban, CircleCheck, CircleX, PencilLine } from "lucide-react";
 import { ActionForm, SelectField, SubmitButton, TextareaField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldGroup } from "@/components/ui/field";
@@ -113,7 +113,7 @@ export function IzinForm({ pilihan }: { pilihan: readonly { id: string; judul: s
                 />
                 <TextareaField name="alasan" label="Alasan" required rows={4} maxLength={500} error={e.alasan} placeholder="Jelaskan singkat alasan Anda tidak dapat hadir" />
                 <div className="flex flex-col gap-1">
-                  <FileUpload name="bukti" label="Bukti (opsional)" accept={acceptAttribute("bukti").split(",")} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="Mis. surat dokter atau surat tugas. JPG, PNG, atau PDF." />
+                  <FileUploadLangsung kategori="bukti" name="bukti" label="Bukti (opsional)" accept={acceptAttribute("bukti").split(",")} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="Mis. surat dokter atau surat tugas. JPG, PNG, atau PDF." />
                   {e.bukti ? <p className="text-sm text-danger-text">{e.bukti}</p> : null}
                 </div>
               </FieldGroup>

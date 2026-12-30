@@ -5,11 +5,8 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/services/action-state";
 import * as inv from "@/lib/services/inventaris";
 import { formToObject, runAction } from "@/lib/services/run-action";
+import { berkasDariForm } from "@/lib/services/unggah";
 
-const berkas = (fd: FormData, nama: string) => {
-  const f = fd.get(nama);
-  return f instanceof File ? f : null;
-};
 
 function segarkan() {
   revalidatePath("/pengurus/sekretariat/inventaris");
@@ -19,7 +16,7 @@ function segarkan() {
 
 export async function aksiTambahBarang(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const b = await inv.tambahBarang(user, formToObject(fd), berkas(fd, "foto"));
+    const b = await inv.tambahBarang(user, formToObject(fd), await berkasDariForm(fd, "foto", "inventaris", user));
     segarkan();
     return { message: `${b.nama} ditambahkan ke inventaris.` };
   });
@@ -27,7 +24,7 @@ export async function aksiTambahBarang(_: ActionState, fd: FormData): Promise<Ac
 
 export async function aksiUbahBarang(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await inv.ubahBarang(user, formToObject(fd), berkas(fd, "foto"));
+    await inv.ubahBarang(user, formToObject(fd), await berkasDariForm(fd, "foto", "inventaris", user));
     segarkan();
     return { message: "Data barang diperbarui." };
   });

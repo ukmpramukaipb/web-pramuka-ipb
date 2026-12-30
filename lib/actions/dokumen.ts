@@ -5,11 +5,8 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/services/action-state";
 import * as dokumen from "@/lib/services/dokumen";
 import { formToObject, runAction } from "@/lib/services/run-action";
+import { berkasDariForm } from "@/lib/services/unggah";
 
-const berkas = (fd: FormData, nama: string) => {
-  const f = fd.get(nama);
-  return f instanceof File ? f : null;
-};
 
 function segarkan() {
   revalidatePath("/pengurus/dokumen");
@@ -22,7 +19,7 @@ function segarkan() {
 
 export async function aksiUnggahDokumen(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const r = await dokumen.unggahDokumen(user, formToObject(fd), berkas(fd, "berkas"));
+    const r = await dokumen.unggahDokumen(user, formToObject(fd), await berkasDariForm(fd, "berkas", "dokumen", user));
     segarkan();
     return { message: `Dokumen “${r.judul}” diarsipkan.` };
   });
@@ -30,7 +27,7 @@ export async function aksiUnggahDokumen(_: ActionState, fd: FormData): Promise<A
 
 export async function aksiUnggahLpj(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await dokumen.unggahLpj(user, formToObject(fd), berkas(fd, "berkas"));
+    await dokumen.unggahLpj(user, formToObject(fd), await berkasDariForm(fd, "berkas", "dokumen", user));
     segarkan();
     return { message: "LPJ diunggah dan diarsipkan. Tugas menunggu verifikasi Sekretaris." };
   });
@@ -38,7 +35,7 @@ export async function aksiUnggahLpj(_: ActionState, fd: FormData): Promise<Actio
 
 export async function aksiBuatSuratKeluar(_: ActionState<{ nomor: string }>, fd: FormData): Promise<ActionState<{ nomor: string }>> {
   return runAction(async (user) => {
-    const r = await dokumen.buatSuratKeluar(user, formToObject(fd), berkas(fd, "berkas"));
+    const r = await dokumen.buatSuratKeluar(user, formToObject(fd), await berkasDariForm(fd, "berkas", "dokumen", user));
     segarkan();
     return { message: `Surat Keluar dibuat dengan nomor ${r.nomorSurat}.`, data: { nomor: r.nomorSurat ?? "" } };
   });
@@ -46,7 +43,7 @@ export async function aksiBuatSuratKeluar(_: ActionState<{ nomor: string }>, fd:
 
 export async function aksiCatatSuratMasuk(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await dokumen.catatSuratMasuk(user, formToObject(fd), berkas(fd, "berkas"));
+    await dokumen.catatSuratMasuk(user, formToObject(fd), await berkasDariForm(fd, "berkas", "dokumen", user));
     segarkan();
     return { message: "Surat Masuk dicatat." };
   });
@@ -54,7 +51,7 @@ export async function aksiCatatSuratMasuk(_: ActionState, fd: FormData): Promise
 
 export async function aksiLampirkanBerkasSurat(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await dokumen.lampirkanBerkasSurat(user, formToObject(fd), berkas(fd, "berkas"));
+    await dokumen.lampirkanBerkasSurat(user, formToObject(fd), await berkasDariForm(fd, "berkas", "dokumen", user));
     segarkan();
     return { message: "Berkas surat dilampirkan." };
   });

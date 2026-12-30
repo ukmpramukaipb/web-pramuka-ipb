@@ -23,7 +23,9 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // exceljs (ekspor XLSX, tugas 15.4) memuat banyak modul Node; biarkan dimuat apa adanya oleh runtime server.
   serverExternalPackages: ["exceljs"],
-  // Unggahan versi desain dan media konten hingga 25 MB lewat Server Action (aturan di lib/validation/upload.ts).
+  // Batas badan Server Action. Di Vercel badan permintaan tetap dibatasi platform (~4,5 MB) berapa pun nilai ini, maka
+  // formulir berkas mengunggah langsung ke Supabase Storage dan hanya mengirim tiket (lib/unggah/tiket.ts). Nilai ini
+  // hanya berpengaruh di server lokal dan untuk berkas yang dikirim bersama formulir (mis. uji atau peramban tanpa JS).
   experimental: { serverActions: { bodySizeLimit: "26mb" } },
   async headers() {
     return [{ source: "/:path*", headers: HEADER_KEAMANAN }];

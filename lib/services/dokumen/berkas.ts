@@ -3,7 +3,7 @@
  * mode db → Supabase Storage (bucket privat, URL bertanda tangan); mode demo → memori proses.
  */
 import "server-only";
-import { createSignedDownloadUrl } from "@/lib/supabase/storage";
+import { type BerkasMasuk, createSignedDownloadUrl } from "@/lib/supabase/storage";
 import { UPLOAD_RULES, type UploadCategory } from "@/lib/validation/upload";
 import { ambilBerkasDesain, type BerkasHasil, type BerkasTersimpan, simpanBerkasDesain } from "../desain/berkas";
 import { usesDatabase } from "../mode";
@@ -14,7 +14,7 @@ export const BUCKET_DESAIN = "desain";
 export type { BerkasHasil, BerkasTersimpan };
 
 /** Validasi (tipe dari magic bytes, ukuran) lalu simpan; melempar AksiDitolakError dengan pesan Bahasa Indonesia bila ditolak. */
-export function simpanBerkas(category: UploadCategory, file: File, prefix: readonly string[], field = "berkas"): Promise<BerkasTersimpan> {
+export function simpanBerkas(category: UploadCategory, file: BerkasMasuk, prefix: readonly string[], field = "berkas"): Promise<BerkasTersimpan> {
   return simpanBerkasDesain(category, file, prefix, field);
 }
 

@@ -19,6 +19,7 @@ import { buatTagihanIuranBulanan, pengingatLaporanKeuangan } from "@/lib/service
 import { jalankanAktivasiKepengurusan } from "@/lib/services/organisasi/kepengurusan";
 import { peringatanRapatBulanan } from "@/lib/services/rapat/cron";
 import { tandaiTugasTerlambat } from "@/lib/services/tugas";
+import { bersihkanUnggahanSementara } from "@/lib/services/unggah";
 
 export interface HasilLangkah {
   langkah: string;
@@ -43,6 +44,7 @@ const LANGKAH_HARIAN: Langkah[] = [
   { nama: "peminjaman_terlambat", pemilik: "Inventaris (tugas 19.3)", jalankan: peminjamanTerlambat },
   { nama: "peringatan_rapat_bulanan", pemilik: "Rapat (tugas 11.1)", jalankan: peringatanRapatBulanan },
   { nama: "bersihkan_batas_percobaan", pemilik: "Keamanan (pembatasan login & atur ulang sandi)", jalankan: bersihkanBatasPercobaan },
+  { nama: "bersihkan_unggahan_sementara", pemilik: "Unggah langsung (berkas sementara/ > 24 jam)", jalankan: bersihkanUnggahanSementara },
 ];
 
 /**

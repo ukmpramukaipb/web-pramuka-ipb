@@ -3,7 +3,7 @@
 import { ArrowRightLeft, Megaphone, UserPlus } from "lucide-react";
 import { SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
 import { aksiTambahDelegasi, aksiTambahLaporan, aksiUbahStatusKegiatan } from "@/lib/actions/kegiatan";
 import { pilihanStatusKegiatan, type StatusKegiatan } from "@/lib/domain/kegiatan";
@@ -63,7 +63,7 @@ export function LaporanDialog({ kegiatanId, nama }: { kegiatanId: string; nama: 
         <>
           <TextareaField name="teks" label="Perkembangan terbaru" required rows={4} maxLength={1500} error={e.teks} placeholder="Apa yang sudah dikerjakan, kendala, dan rencana berikutnya" />
           <div className="flex flex-col gap-1">
-            <FileUpload name="foto" label="Foto (opsional)" accept={[".jpg", ".jpeg", ".png"]} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="JPG atau PNG, maksimal 5 MB." />
+            <FileUploadLangsung kategori="bukti" name="foto" label="Foto (opsional)" accept={[".jpg", ".jpeg", ".png"]} maxSizeBytes={UPLOAD_RULES.bukti.maxBytes} description="JPG atau PNG, maksimal 5 MB." />
             {e.foto ? <p className="text-sm text-danger-text">{e.foto}</p> : null}
           </div>
         </>

@@ -5,11 +5,8 @@ import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/services/action-state";
 import * as keu from "@/lib/services/keuangan";
 import { formToObject, runAction } from "@/lib/services/run-action";
+import { berkasDariForm } from "@/lib/services/unggah";
 
-const berkas = (fd: FormData, nama: string) => {
-  const f = fd.get(nama);
-  return f instanceof File ? f : null;
-};
 
 function segarkan(...tambahan: string[]) {
   revalidatePath("/pengurus/keuangan", "layout");
@@ -22,7 +19,7 @@ function segarkan(...tambahan: string[]) {
 
 export async function aksiCatatTransaksi(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    const rec = await keu.catatTransaksi(user, formToObject(fd), berkas(fd, "bukti"));
+    const rec = await keu.catatTransaksi(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
     segarkan();
     return { message: rec.buktiStatus === "belum" ? "Transaksi disimpan dengan status Bukti belum lengkap. Lampirkan bukti dari daftar tunggakan." : "Transaksi disimpan." };
   });
@@ -46,7 +43,7 @@ export async function aksiBatalkanTransaksi(_: ActionState, fd: FormData): Promi
 
 export async function aksiLampirkanBukti(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await keu.lampirkanBukti(user, formToObject(fd), berkas(fd, "bukti"));
+    await keu.lampirkanBukti(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
     segarkan();
     return { message: "Bukti dilampirkan." };
   });
@@ -78,7 +75,7 @@ export async function aksiPutusPengajuan(_: ActionState, fd: FormData): Promise<
 
 export async function aksiCairkanPengajuan(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await keu.cairkanPengajuan(user, formToObject(fd), berkas(fd, "bukti"));
+    await keu.cairkanPengajuan(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
     segarkan();
     return { message: "Dana dicairkan dan dicatat sebagai Pengeluaran tertaut." };
   });
@@ -110,7 +107,7 @@ export async function aksiVerifikasiIuran(_: ActionState, fd: FormData): Promise
 
 export async function aksiUnggahBuktiIuran(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
-    await keu.unggahBuktiIuran(user, formToObject(fd), berkas(fd, "bukti"));
+    await keu.unggahBuktiIuran(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
     segarkan();
     return { message: "Bukti terkirim. Bendahara akan memverifikasi." };
   });

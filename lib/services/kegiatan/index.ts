@@ -11,7 +11,7 @@ import { authorize } from "@/lib/authz/guard";
 import type { SessionUser } from "@/lib/authz/types";
 import { type StatusKegiatan, tanggalWIB, transisiKegiatanBoleh, tugasDelegasi, tugasPascaKegiatan, type TugasOtomatis } from "@/lib/domain/kegiatan";
 import { kirimNotifikasi } from "@/lib/notif";
-import { createSignedDownloadUrl, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
+import { type BerkasMasuk, createSignedDownloadUrl, isiBerkas, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
 import { delegasiSchema, kegiatanBaruSchema, laporanSchema, programBaruSchema, sahkanProgramSchema, statusKegiatanSchema, ubahProgramSchema } from "@/lib/validation/kegiatan";
 import { validateUpload } from "@/lib/validation/upload";
 import { anggotaRepo } from "../anggota/repo";
@@ -312,11 +312,11 @@ export async function linimasaKegiatan(user: Actor, opsi: { semuaStatus?: boolea
 }
 
 /** Mode db: Supabase Storage; mode demo: hanya divalidasi, berkas tidak disimpan. */
-async function simpanFoto(kegiatanId: string, file: File | null): Promise<string | null> {
+async function simpanFoto(kegiatanId: string, file: BerkasMasuk | null): Promise<string | null> {
   if (!file || file.size === 0) return null;
   try {
     if (usesDatabase()) return (await uploadFile("bukti", file, ["laporan", kegiatanId])).path;
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await isiBerkas(file);
     const cek = validateUpload("bukti", { name: file.name, size: bytes.byteLength }, bytes.subarray(0, 16));
     if (!cek.ok) throw new UploadRejectedError(cek.message);
     if (cek.kind === "pdf") throw new UploadRejectedError("Foto harus berformat JPG atau PNG.");
@@ -328,7 +328,7 @@ async function simpanFoto(kegiatanId: string, file: File | null): Promise<string
 }
 
 /** Perbarui laporan perkembangan Kegiatan_Berlangsung beserta foto opsional (Req 10.6). */
-export async function tambahLaporan(user: Actor, input: unknown, foto: File | null = null, now = new Date()) {
+export async function tambahLaporan(user: Actor, input: unknown, foto: BerkasMasuk | null = null, now = new Date()) {
   const v = parseInput(laporanSchema, input);
   const k = await kegiatanRepo().getKegiatan(v.kegiatanId);
   if (!k) throw new TidakDitemukanError("Kegiatan tidak ditemukan.");

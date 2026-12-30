@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
-import { FileUpload } from "@/components/patterns/FileUpload";
+import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldGroup } from "@/components/ui/field";
@@ -80,7 +80,7 @@ export function FormRequest({ opsiUntuk, hari }: { opsiUntuk: readonly { value: 
             ) : null}
 
             <div className="flex flex-col gap-1">
-              <FileUpload name="lampiran" label="Lampiran referensi (opsional)" accept={acceptAttribute("desain").split(",")} maxSizeBytes={UPLOAD_RULES.desain.maxBytes} description="Contoh gaya, logo, atau naskah. Satu berkas, JPG, PNG, atau PDF." />
+              <FileUploadLangsung kategori="desain" name="lampiran" label="Lampiran referensi (opsional)" accept={acceptAttribute("desain").split(",")} maxSizeBytes={UPLOAD_RULES.desain.maxBytes} description="Contoh gaya, logo, atau naskah. Satu berkas, JPG, PNG, atau PDF." />
               {e.lampiran ? <p className="text-sm text-danger-text">{e.lampiran}</p> : null}
             </div>
 

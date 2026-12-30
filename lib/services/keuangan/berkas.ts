@@ -3,18 +3,18 @@
  * Mode demo: berkas divalidasi lalu disimpan di memori proses sehingga tautan bukti dapat dibuka selama server hidup.
  */
 import "server-only";
-import { createSignedDownloadUrl, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
+import { type BerkasMasuk, createSignedDownloadUrl, isiBerkas, UploadRejectedError, uploadFile } from "@/lib/supabase/storage";
 import { MIME_BY_KIND, validateUpload } from "@/lib/validation/upload";
 import { demoKeuangan } from "../demo/seed/keuangan";
 import { AksiDitolakError } from "../errors";
 import { usesDatabase } from "../mode";
 
 /** Simpan bukti opsional; mengembalikan path untuk kolom `bukti_path`, atau null bila tidak ada berkas. */
-export async function simpanBukti(file: File | null, prefix: readonly string[], field = "bukti"): Promise<string | null> {
+export async function simpanBukti(file: BerkasMasuk | null, prefix: readonly string[], field = "bukti"): Promise<string | null> {
   if (!file || file.size === 0) return null;
   try {
     if (usesDatabase()) return (await uploadFile("bukti", file, prefix)).path;
-    const bytes = new Uint8Array(await file.arrayBuffer());
+    const bytes = await isiBerkas(file);
     const cek = validateUpload("bukti", { name: file.name, size: bytes.byteLength }, bytes.subarray(0, 16));
     if (!cek.ok) throw new UploadRejectedError(cek.message);
     const path = `demo/${prefix.join("/")}/${crypto.randomUUID()}.${cek.kind}`;
