@@ -338,17 +338,23 @@ Cara kerjanya:
 - Bila hanya `RESEND_API_KEY` yang terisi, semua email aplikasi dikirim lewat Resend.
 - Kartu **Email** di Status Sistem menampilkan layanan yang terpasang, misalnya "Brevo (utama), Resend (cadangan)". Bila email uji terakhir terkirim lewat Resend karena Brevo gagal, lampunya kuning "Memakai cadangan".
 
-Memasang Brevo (sekali saja):
+Yang terpasang sejak 30 Desember 2026:
 
-1. Daftar Brevo dengan akun Google organisasi.
-2. Brevo > **Senders, Domains & Dedicated IPs** > **Domains** > **Add a domain**, ketik `pramukaipb.or.id`, pilih autentikasi manual.
-3. Pasang catatan DNS yang diminta Brevo di Jagoan Hosting > **DNS Management**: satu TXT yang nilainya diawali `brevo-code:` dan dua CNAME DKIM bernama `brevo1._domainkey` dan `brevo2._domainkey`. Salin nilainya persis dari Brevo. Catatan TXT `_dmarc` sudah ada (dipasang untuk Resend), jadi jangan dibuat lagi.
-4. Kembali ke Brevo, tekan tombol autentikasi domain, lalu tunggu sampai berstatus **Authenticated**. Bisa beberapa menit sampai 1 hari.
-5. Brevo > **Senders, Domains & Dedicated IPs** > **Senders** > **Add a sender**: nama `Pramuka IPB`, email `notifikasi@pramukaipb.or.id`. Nama dan alamat harus sama dengan `EMAIL_FROM`.
-6. Brevo > **SMTP & API** > **API Keys** > **Generate a new API key**, beri nama "situs-pramuka-ipb (produksi)". Salin kuncinya; Brevo hanya menampilkannya sekali.
-7. Brevo > **Security** > **Authorised IPs**: matikan pemblokiran alamat IP yang tidak dikenal. Server Vercel tidak punya alamat IP tetap. Bila pemblokiran aktif, Brevo menolak email dari situs dan semua email diam-diam dikirim lewat Resend.
-8. Isi `BREVO_API_KEY` di Vercel (lihat [Variabel lingkungan](#variabel-lingkungan)), lalu deploy ulang. Biarkan `RESEND_API_KEY` tetap terisi.
-9. Buka Status Sistem. Baris "Layanan email" harus berbunyi "Brevo (utama), Resend (cadangan)". Tekan **Kirim email uji ke saya**; pesannya harus menyebut "lewat Brevo".
+- **Akun** Brevo atas nama ukm.pramuka.ipb@gmail.com, nomor HP pengurus sudah diverifikasi (wajib sebelum membuat kunci API).
+- **Domain** `pramukaipb.or.id` berstatus **Authenticated**. Catatan DNS di Jagoan Hosting: TXT `@` berisi `brevo-code:…`, CNAME `brevo1._domainkey` dan `brevo2._domainkey` ke `b1`/`b2.pramukaipb-or-id.dkim.brevo.com`. TXT `_dmarc` kini `v=DMARC1; p=none; rua=mailto:rua@dmarc.brevo.com` (dipakai bersama Resend).
+- **Pengirim** `Pramuka IPB <notifikasi@pramukaipb.or.id>` berstatus **Verified**, sama dengan `EMAIL_FROM`.
+- **Kunci API** "situs-pramuka-ipb (produksi - kirim email)" berakses **Restricted**, hanya *Transactional email*. Kunci ini tidak bisa membaca kontak atau mengubah akun. Tersimpan di Vercel sebagai `BREVO_API_KEY`.
+- **Authorized IPs**: pemblokiran IP tidak dikenal **tidak aktif**, dan biarkan begitu. Server Vercel tidak punya alamat IP tetap, jadi bila pemblokiran dinyalakan, Brevo menolak email dari situs dan semua email diam-diam pindah ke Resend.
+- Email uji lewat Brevo sampai di Kotak Masuk Gmail (bukan Spam), ditandatangani oleh `pramukaipb.or.id`.
+
+**Kunci API Brevo kedaluwarsa** pada **30 Desember 2027**, atau lebih cepat bila 90 hari tidak dipakai (mis. libur panjang tanpa email). Setelah itu email otomatis pindah ke Resend (100 per hari) dan Status Sistem menampilkan "Memakai cadangan". Cara memperbarui:
+
+1. Brevo > **Settings > SMTP & API > API keys & MCP** > **Generate API key**. Nama bebas (tanpa tanda koma), Access **Restricted**, Transactional email **All**. Brevo meminta kode verifikasi yang dikirim ke Gmail organisasi.
+2. Salin kuncinya (Brevo hanya menampilkannya sekali), lalu hapus kunci lama.
+3. Vercel > **Environment Variables**: hapus `BREVO_API_KEY` lama lalu tambahkan lagi dengan nilai baru (tipe Secret), kemudian deploy ulang.
+4. Status Sistem > **Kirim email uji ke saya**; pesannya harus menyebut "lewat Brevo".
+
+Bila domain pengirim pindah, ulangi autentikasi domain di Brevo > **Settings > Senders, domains, IPs > Domains** > **Add a domain** (pilih Manual, lewati subdomain bermerek), lalu tambahkan pengirim baru di tab **Senders**.
 
 Hal yang perlu diingat:
 
