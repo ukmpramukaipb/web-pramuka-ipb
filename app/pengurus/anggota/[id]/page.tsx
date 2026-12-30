@@ -3,8 +3,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BuatAkunAnggotaDialog } from "@/components/anggota/AkunAnggota";
-import { AkhiriKeanggotaanDialog, DaftarUlangButton, UbahJenjangForm } from "@/components/anggota/DetailActions";
+import { AkhiriKeanggotaanDialog, DaftarUlangButton, UbahJenjangDialog } from "@/components/anggota/DetailActions";
+import { DataDiriRincian } from "@/components/anggota/DataDiriRincian";
 import { JenjangRail } from "@/components/anggota/JenjangRail";
+import { KelengkapanDataDiri } from "@/components/anggota/KelengkapanDataDiri";
 import { SkuSkkPanel } from "@/components/anggota/SkuSkkPanel";
 import { AccessDenied } from "@/components/patterns/AccessDenied";
 import { crumbsFor } from "@/components/patterns/crumbs";
@@ -13,6 +15,7 @@ import { PageHeader } from "@/components/patterns/PageHeader";
 import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { Timeline } from "@/components/patterns/Timeline";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requirePortalUser } from "@/lib/authz/session";
@@ -50,7 +53,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     throw error;
   }
   if (!r.ok) return <AccessDenied what="data anggota ini" backHref="/pengurus/anggota" />;
-  const { anggota: a, riwayat, progres, suratPeringatan, periodeAktif, boleh } = r.data;
+  const { anggota: a, kelengkapan, riwayat, progres, suratPeringatan, periodeAktif, boleh } = r.data;
   const today = hariIni();
   const aktifAtauNonaktif = a.status === "aktif" || a.status === "nonaktif";
 
@@ -87,6 +90,11 @@ export default async function Page({ params, searchParams }: { params: Promise<{
         <StatusBadge domain="jenjang" status={a.jenjang} />
         {a.labelMasa ? <StatusBadge domain="masa_jenjang" status={a.labelMasa} /> : null}
         {aktifAtauNonaktif && periodeAktif ? <StatusBadge domain="daftar_ulang" status={a.sudahDaftarUlang ? "sudah" : "belum"} /> : null}
+        <Badge variant={kelengkapan.terisi === kelengkapan.total ? "success" : "warning"}>
+          <span className="nums">
+            Data diri {kelengkapan.terisi}/{kelengkapan.total}
+          </span>
+        </Badge>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
@@ -101,8 +109,9 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           <CardContent className="flex flex-col gap-6">
             <JenjangRail jenjang={a.jenjang} tanggal={{ tamu: a.tglPelantikanTamu, calon_pandega: a.tglPelantikanCalon, pandega: a.tglPelantikanPandega }} />
             {boleh.tulis && aktifAtauNonaktif ? (
-              <div className="rounded-lg bg-surface-2 p-4">
-                <UbahJenjangForm anggotaId={a.id} jenjang={a.jenjang} hariIni={today} />
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg bg-surface-2 p-4">
+                <p className="text-sm text-label">Sudah dilantik ke jenjang berikutnya? Catat di sini agar riwayat jenjang tetap rapi.</p>
+                <UbahJenjangDialog anggotaId={a.id} nama={a.nama} jenjang={a.jenjang} hariIni={today} />
               </div>
             ) : null}
           </CardContent>
@@ -139,7 +148,7 @@ export default async function Page({ params, searchParams }: { params: Promise<{
                   ) : boleh.tulis ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <span>Belum</span>
-                      <DaftarUlangButton anggotaId={a.id} periode={periodeAktif.nama} />
+                      <DaftarUlangButton anggotaId={a.id} periode={periodeAktif.nama} nama={a.nama} />
                     </div>
                   ) : (
                     "Belum"
@@ -150,6 +159,17 @@ export default async function Page({ params, searchParams }: { params: Promise<{
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Data pribadi dan kontak darurat</CardTitle>
+          <CardDescription>Diisi anggota sendiri lewat Profil, atau oleh Sekretaris lewat Ubah data.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <KelengkapanDataDiri k={kelengkapan} />
+          <DataDiriRincian a={a} kesehatan={boleh.kesehatan} hariIni={today} />
+        </CardContent>
+      </Card>
 
       <Card className="mt-6">
         <CardHeader>

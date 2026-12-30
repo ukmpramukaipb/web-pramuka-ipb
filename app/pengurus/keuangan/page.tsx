@@ -159,6 +159,8 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
                     </div>
                   ) : t.dariIuran ? (
                     <span className="text-xs text-muted-foreground">Dari iuran</span>
+                  ) : t.dariTagihan ? (
+                    <span className="text-xs text-muted-foreground">Dari tagihan</span>
                   ) : t.dariPencairan ? (
                     <span className="text-xs text-muted-foreground">Dari pencairan</span>
                   ) : null,

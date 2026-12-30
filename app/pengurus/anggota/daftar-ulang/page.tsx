@@ -79,7 +79,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             racana: <RacanaCell racana={a.racana} />,
             bidang: a.bidangNama ?? <span className="text-sm text-muted-foreground">Belum berbidang</span>,
             status: <StatusBadge domain="daftar_ulang" status={a.sudahDaftarUlang ? "sudah" : "belum"} />,
-            aksi: !a.sudahDaftarUlang && d.bolehTulis ? <DaftarUlangButton anggotaId={a.id} periode={d.periodeAktif!.nama} label="Catat" /> : null,
+            aksi: !a.sudahDaftarUlang && d.bolehTulis ? <DaftarUlangButton anggotaId={a.id} periode={d.periodeAktif!.nama} nama={a.nama} label="Catat" /> : null,
           },
         }))}
       />

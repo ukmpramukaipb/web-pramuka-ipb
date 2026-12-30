@@ -105,6 +105,7 @@ export const RUANG_KERJA: readonly RuangKerja[] = [
     pintas: [
       { judul: "Catat transaksi", keterangan: "Pemasukan atau pengeluaran", href: "/pengurus/keuangan", ikon: ReceiptText },
       { judul: "Iuran", keterangan: "Periksa bukti transfer", href: "/pengurus/keuangan/iuran", ikon: HandCoins },
+      { judul: "Tagihan", keterangan: "Buat tagihan, cek klaim QRIS", href: "/pengurus/keuangan/tagihan", ikon: QrCode },
       { judul: "Pengajuan dana", keterangan: "Setujui dan cairkan", href: "/pengurus/keuangan/pengajuan-dana", ikon: Wallet },
       { judul: "Laporan", keterangan: "Unduh laporan keuangan", href: "/pengurus/keuangan/laporan", ikon: PieChart },
       { judul: "Buku kas", keterangan: "Saldo setiap kas", href: "/pengurus/keuangan/buku-kas", ikon: Landmark },

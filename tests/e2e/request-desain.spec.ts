@@ -185,6 +185,7 @@ test.describe("request desain", () => {
     await page.locator('input[type="file"]').setInputFiles({ name: "sampul.png", mimeType: "image/png", buffer: PNG });
     await expect(page.getByText(/^Siap\./)).toHaveCount(1, { timeout: 90_000 });
     await page.getByRole("button", { name: "Terbitkan", exact: true }).filter({ visible: true }).first().click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Ya, terbitkan berita" }).click();
     await expect(page.getByText("Berita sudah tampil di situs.")).toBeVisible({ timeout: 60_000 });
     await bukaHalaman(page, "/pengurus/huminfo/konten", /Konten publik/i, galat);
     await expect(page.getByText(judul).first()).toBeVisible();

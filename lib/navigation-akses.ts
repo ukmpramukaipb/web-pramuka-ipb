@@ -63,6 +63,7 @@ export const ATURAN_AKSES: Record<PortalKey, readonly AturanAkses[]> = {
     { awalan: "/anggota/sku-skk", izin: ["anggota.baca"] },
     { awalan: "/anggota/transparansi", izin: ["keuangan.transparansi"] },
     { awalan: "/anggota/iuran", izin: ["iuran.diri"] },
+    { awalan: "/anggota/tagihan", izin: ["iuran.diri"] },
     { awalan: "/anggota/pengajuan-dana", izin: ["dana.ajukan"] },
     { awalan: "/anggota/request-desain", izin: ["desain.ajukan"] },
     { awalan: "/anggota/dokumen", izin: ["dokumen.baca"] },

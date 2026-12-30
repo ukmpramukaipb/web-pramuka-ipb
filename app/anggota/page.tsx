@@ -2,9 +2,11 @@ import { CalendarClock, ClipboardList, Gauge } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { BannerDataDiri } from "@/components/anggota/BannerDataDiri";
 import { PINTAS_ANGGOTA } from "@/components/beranda/definisi";
 import { KotakPintas } from "@/components/beranda/KotakPintas";
 import { PasangDiHp } from "@/components/beranda/PasangDiHp";
+import { KartuTagihanSaya } from "@/components/keuangan/TagihanBeranda";
 import { fmtTenggat } from "@/components/kegiatan/waktu";
 import { EmptyState } from "@/components/patterns/EmptyState";
 import { PageHeader } from "@/components/patterns/PageHeader";
@@ -17,6 +19,7 @@ import { requirePortalUser } from "@/lib/authz/session";
 import type { SessionUser } from "@/lib/authz/types";
 import { fmtWaktu } from "@/lib/format";
 import { bolehBuka } from "@/lib/navigation-akses";
+import { kelengkapanSaya } from "@/lib/services/anggota";
 import { muatHalaman } from "@/lib/services/guard-page";
 import { keaktifanSaya } from "@/lib/services/keaktifan";
 import { kalenderSaya } from "@/lib/services/rapat";
@@ -31,9 +34,15 @@ export default async function Page() {
   return (
     <>
       <PageHeader title={`Halo, ${user.nama.split(" ")[0]}`} description="Ringkasan rapat terdekat, tugas yang menunggu, dan Skor Keaktifan Anda." />
+      <Suspense fallback={null}>
+        <PengingatDataDiri user={user} />
+      </Suspense>
       <PasangDiHp panduanHref="/anggota/bantuan/pasang-di-hp" />
       <KotakPintas daftar={PINTAS_ANGGOTA.filter((p) => bolehBuka(user, p.href))} label="Jalan pintas" className="mb-6 sm:grid-cols-4" />
       <div className="grid gap-4 lg:grid-cols-2">
+        <Suspense fallback={null}>
+          <KartuTagihanSaya user={user} />
+        </Suspense>
         <Suspense fallback={<KartuSkeleton judul="Rapat terdekat" />}>
           <RapatTerdekat user={user} />
         </Suspense>
@@ -46,6 +55,13 @@ export default async function Page() {
       </div>
     </>
   );
+}
+
+/** Spanduk "Data diri Anda baru X dari Y"; tidak tampil bila sudah lengkap atau akun belum tertaut. */
+async function PengingatDataDiri({ user }: { user: SessionUser }) {
+  const r = await muatHalaman(() => kelengkapanSaya(user));
+  if (!r.ok || !r.data || r.data.terisi >= r.data.total) return null;
+  return <BannerDataDiri terisi={r.data.terisi} total={r.data.total} href="/anggota/profil#data-diri" />;
 }
 
 function KartuSkeleton({ judul }: { judul: string }) {

@@ -3,12 +3,11 @@
 /**
  * Daftar berita dan album galeri untuk Huminfo dan Admin_Sistem. Menulis dan mengubah dilakukan di halaman editor
  * penuh (`/pengurus/huminfo/konten/baru`, `/pengurus/huminfo/konten/[id]`); di sini hanya ringkasan, pratinjau, dan
- * aksi cepat (terbitkan, tarik, hapus) dengan konfirmasi untuk aksi yang menyembunyikan atau menghapus.
+ * aksi cepat (terbitkan, tarik, hapus), masing-masing dengan konfirmasi karena mengubah apa yang dilihat pengunjung.
  */
 import { ExternalLink, Eye, EyeOff, ImageIcon, ImagePlus, Newspaper, Pencil, PenLine, Send, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { ActionForm, SubmitButton } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { EmptyState } from "@/components/patterns/EmptyState";
 import { lihatDariPortal } from "@/lib/auth/sesi-publik";
@@ -77,13 +76,20 @@ function BarisKonten({ item }: { item: KontenItem }) {
           </Link>
         </Button>
         {item.status === "draf" ? (
-          <ActionForm action={aksiTerbitKonten} errorDisplay="toast">
-            <input type="hidden" name="id" value={item.id} />
-            <input type="hidden" name="terbit" value="on" />
-            <SubmitButton variant="ghost" size="sm" pendingText="Memproses…" icon={<Send data-icon="inline-start" aria-hidden="true" />} aria-label={`Terbitkan: ${item.judul}`}>
-              Terbitkan
-            </SubmitButton>
-          </ActionForm>
+          <FormDialog
+            trigger={
+              <Button variant="ghost" size="sm" aria-label={`Terbitkan: ${item.judul}`}>
+                <Send data-icon="inline-start" aria-hidden="true" />
+                Terbitkan
+              </Button>
+            }
+            title={`Terbitkan ${l.satu} ini?`}
+            description={`"${item.judul}" tampil di situs umum dan bisa dilihat semua pengunjung${item.terbitPada ? " mulai tanggal terbit yang sudah diatur" : " sekarang juga"}. Anda bisa menariknya lagi kapan saja.`}
+            action={aksiTerbitKonten}
+            submitLabel={`Ya, terbitkan ${l.satu}`}
+            pendingText="Menerbitkan…"
+            hidden={{ id: item.id, terbit: "on" }}
+          />
         ) : (
           <FormDialog
             trigger={

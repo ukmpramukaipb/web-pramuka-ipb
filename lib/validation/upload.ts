@@ -6,6 +6,7 @@
  * - inventaris: foto barang inventaris — JPG, PNG ≤ 5 MB (bucket `dokumen`)
  * - notulensi : lampiran notulensi Risalah_Rapat — PDF, DOCX, JPG, PNG ≤ 4 MB (bucket `dokumen`, awalan
  *               `notulensi/<rapatId>/`).
+ * - qris    : gambar QRIS pembayaran — JPG, PNG ≤ 2 MB (bucket `bukti`, awalan `qris/`).
  *
  * Formulir mengunggah berkas langsung dari peramban ke Supabase Storage (awalan `sementara/<userId>/`, lihat
  * `lib/unggah/tiket.ts` dan `lib/services/unggah.ts`), jadi batas di sini tidak dibatasi badan permintaan Vercel
@@ -34,6 +35,8 @@ export const UPLOAD_RULES = {
   inventaris: { bucket: "dokumen", maxBytes: 5 * MB, kinds: ["jpg", "png"] },
   /** Lampiran notulensi Risalah_Rapat. */
   notulensi: { bucket: "dokumen", maxBytes: 4 * MB, kinds: ["pdf", "docx", "jpg", "png"] },
+  /** Gambar QRIS statis untuk pembayaran tagihan dan iuran: bucket `bukti`, awalan `qris/`. */
+  qris: { bucket: "bukti", maxBytes: 2 * MB, kinds: ["jpg", "png"] },
 } as const satisfies Record<string, { bucket: string; maxBytes: number; kinds: readonly FileKind[] }>;
 
 export type UploadCategory = keyof typeof UPLOAD_RULES;

@@ -9,6 +9,7 @@ import { requirePortalUser } from "@/lib/authz/session";
 import { detailAnggota } from "@/lib/services/anggota";
 import { TidakDitemukanError } from "@/lib/services/errors";
 import { muatHalaman } from "@/lib/services/guard-page";
+import { hariIni } from "@/lib/services/organisasi/types";
 
 export const metadata: Metadata = { title: "Ubah Anggota" };
 
@@ -41,6 +42,8 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
         <AnggotaForm
           mode="ubah"
           bidang={r.data.bidangAktif.map((b) => ({ value: b.id, label: b.nama }))}
+          hariIni={hariIni()}
+          kesehatan={r.data.boleh.kesehatan}
           nilai={{
             id: a.id,
             nama: a.nama,
@@ -53,6 +56,16 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
             email: a.email ?? "",
             bidangId: a.bidangId,
             status: a.status,
+            tempatLahir: a.tempatLahir ?? null,
+            tanggalLahir: a.tanggalLahir ?? null,
+            agama: a.agama ?? null,
+            alamatDomisili: a.alamatDomisili ?? null,
+            kontakDaruratNama: a.kontakDaruratNama ?? null,
+            kontakDaruratHubungan: a.kontakDaruratHubungan ?? null,
+            kontakDaruratTelepon: a.kontakDaruratTelepon ?? null,
+            // Hanya terisi bila pembaca berizin `anggota.kesehatan` (detailAnggota sudah membuangnya bila tidak).
+            golonganDarah: a.golonganDarah ?? null,
+            catatanKesehatan: a.catatanKesehatan ?? null,
           }}
         />
       </div>

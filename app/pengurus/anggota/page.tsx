@@ -2,6 +2,7 @@ import { Download, MailPlus, UserPlus } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FilterSlot, filterAnggota, JenjangCell, NamaCell, paramDaftar, RacanaCell, type SearchParams } from "@/components/anggota/cells";
+import { LencanaKelengkapan } from "@/components/anggota/KelengkapanDataDiri";
 import { AccessDenied } from "@/components/patterns/AccessDenied";
 import { crumbsFor } from "@/components/patterns/crumbs";
 import { DataTable } from "@/components/patterns/DataTable";
@@ -20,6 +21,7 @@ const COLUMNS = [
   { key: "jenjang", header: "Jenjang" },
   { key: "bidang", header: "Bidang", hideOnMobile: true },
   { key: "angkatan", header: "Angkatan", align: "right" as const, hideOnMobile: true },
+  { key: "dataDiri", header: "Data diri", hideOnMobile: true },
   { key: "status", header: "Status" },
 ];
 
@@ -96,6 +98,7 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
             jenjang: <JenjangCell a={a} />,
             bidang: a.bidangNama ?? <span className="text-sm text-muted-foreground">Belum berbidang</span>,
             angkatan: a.angkatan ?? "—",
+            dataDiri: <LencanaKelengkapan k={a.kelengkapan} />,
             status: <StatusBadge domain="anggota" status={a.status} />,
           },
         }))}

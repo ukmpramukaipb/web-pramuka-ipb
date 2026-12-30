@@ -1,6 +1,7 @@
 import { Wallet } from "lucide-react";
 import type { Metadata } from "next";
 import { UnggahBuktiIuranDialog } from "@/components/keuangan/IuranAksi";
+import { LihatQrisDialog } from "@/components/keuangan/QrisPembayaran";
 import { AccessDenied } from "@/components/patterns/AccessDenied";
 import { crumbsFor } from "@/components/patterns/crumbs";
 import { EmptyState } from "@/components/patterns/EmptyState";
@@ -12,12 +13,16 @@ import { requirePortalUser } from "@/lib/authz/session";
 import { fmtBulan, fmtRupiah } from "@/lib/format";
 import { muatHalaman } from "@/lib/services/guard-page";
 import { iuranSaya } from "@/lib/services/keuangan";
+import { infoQris } from "@/lib/services/keuangan/tagihan";
 
 export const metadata: Metadata = { title: "Iuran Saya" };
 
 export default async function Page() {
   const user = await requirePortalUser("anggota");
-  const r = await muatHalaman(() => iuranSaya(user));
+  const r = await muatHalaman(async () => {
+    const [iuran, qris] = await Promise.all([iuranSaya(user), infoQris(user)]);
+    return { ...iuran, qris };
+  });
   if (!r.ok) return <AccessDenied backHref="/anggota" what="halaman iuran" />;
   const d = r.data;
 
@@ -41,6 +46,25 @@ export default async function Page() {
             />
             <StatCard label="Menunggu verifikasi" value={`${d.menunggu} bulan`} hint="Bukti sudah Anda kirim" />
             <StatCard label="Iuran per bulan" value={fmtRupiah(d.nominal)} hint="Minimal Rp1.000 sesuai adat racana" />
+          </div>
+
+          <div className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex min-w-0 flex-col gap-1">
+              <h2 className="font-semibold text-foreground">Bayar iuran dengan QRIS</h2>
+              <p className="text-sm text-muted-foreground">
+                {d.qris ? "Pindai QRIS racana, bayar, lalu tekan Unggah bukti pada bulan yang dibayar." : "QRIS belum dipasang Bendahara. Tanyakan cara bayar kepada Bendahara."}
+              </p>
+            </div>
+            {d.qris ? (
+              <LihatQrisDialog
+                qris={d.qris}
+                nominal={d.nominal}
+                judul="Bayar iuran dengan QRIS"
+                label="Tampilkan QRIS"
+                deskripsi="Iuran per bulan. Membayar beberapa bulan sekaligus? Kalikan nominalnya, lalu unggah bukti yang sama di setiap bulan."
+                langkahAkhir="Simpan tangkapan layar bukti bayar, lalu tekan Unggah bukti pada bulan yang dibayar."
+              />
+            ) : null}
           </div>
 
           {d.items.length === 0 ? (

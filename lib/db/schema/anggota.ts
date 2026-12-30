@@ -3,8 +3,10 @@ import { type AnyPgColumn, boolean, check, date, index, integer, jsonb, pgTable,
 import { createdAt, pk, tstz } from "./_helpers";
 import { appUser, bidang, periode } from "./akun";
 import {
+  agamaEnum,
   alasanTidakAktifEnum,
   bentukPembinaanEnum,
+  golonganDarahEnum,
   hasilPembinaanEnum,
   jenisKelaminEnum,
   jenisPersetujuanEnum,
@@ -39,6 +41,21 @@ export const anggota = pgTable(
     motivasi: text("motivasi"),
     /** Periode terakhir saat Anggota mengisi daftar ulang (Req 3.5). */
     daftarUlangPeriodeId: uuid("daftar_ulang_periode_id").references((): AnyPgColumn => periode.id, { onDelete: "set null" }),
+    /*
+     * Data diri yang dilengkapi Anggota sendiri (atau Sekretaris). Semuanya data pribadi: hanya tampil ke pemiliknya dan
+     * Peran yang boleh membuka detail Anggota. Golongan darah dan catatan kesehatan lebih sempit lagi (izin
+     * `anggota.kesehatan`, lihat lib/services/anggota/privasi.ts).
+     */
+    tempatLahir: text("tempat_lahir"),
+    tanggalLahir: date("tanggal_lahir", { mode: "string" }),
+    agama: agamaEnum("agama"),
+    alamatDomisili: text("alamat_domisili"),
+    golonganDarah: golonganDarahEnum("golongan_darah"),
+    kontakDaruratNama: text("kontak_darurat_nama"),
+    kontakDaruratHubungan: text("kontak_darurat_hubungan"),
+    kontakDaruratTelepon: text("kontak_darurat_telepon"),
+    catatanKesehatan: text("catatan_kesehatan"),
+    dataDiriDiperbaruiPada: tstz("data_diri_diperbarui_pada"),
     createdAt: createdAt(),
   },
   (t) => [
@@ -46,6 +63,8 @@ export const anggota = pgTable(
     uniqueIndex("anggota_user_uq").on(t.userId).where(sql`${t.userId} is not null`),
     index("anggota_bidang_idx").on(t.bidangId),
     check("anggota_angkatan_valid", sql`${t.angkatan} is null or ${t.angkatan} between 1960 and 2100`),
+    check("anggota_alamat_domisili_panjang", sql`${t.alamatDomisili} is null or char_length(${t.alamatDomisili}) <= 300`),
+    check("anggota_catatan_kesehatan_panjang", sql`${t.catatanKesehatan} is null or char_length(${t.catatanKesehatan}) <= 500`),
   ],
 );
 

@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import type { ActionState } from "@/lib/services/action-state";
 import * as keu from "@/lib/services/keuangan";
+import * as tagihan from "@/lib/services/keuangan/tagihan";
 import { formToObject, runAction } from "@/lib/services/run-action";
 import { berkasDariForm } from "@/lib/services/unggah";
 
@@ -13,6 +14,8 @@ function segarkan(...tambahan: string[]) {
   // Transparansi harus menampilkan data terbaru ≤ 1 menit setelah Bendahara menyimpan (Req 20.6).
   revalidatePath("/anggota/transparansi");
   revalidatePath("/anggota/iuran");
+  revalidatePath("/anggota/tagihan");
+  revalidatePath("/anggota");
   revalidatePath("/anggota/pengajuan-dana");
   for (const p of tambahan) revalidatePath(p);
 }
@@ -110,5 +113,97 @@ export async function aksiUnggahBuktiIuran(_: ActionState, fd: FormData): Promis
     await keu.unggahBuktiIuran(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
     segarkan();
     return { message: "Bukti terkirim. Bendahara akan memverifikasi." };
+  });
+}
+
+/* ---------------- Tagihan dan QRIS ---------------- */
+
+export async function aksiSimpanQris(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    const r = await tagihan.simpanQris(user, formToObject(fd), await berkasDariForm(fd, "qris", "qris", user));
+    segarkan();
+    return { message: r.baru ? "QRIS dipasang. Anggota sekarang bisa membayar dengan QRIS ini." : r.gambarDiganti ? "QRIS diganti. Anggota langsung melihat QRIS yang baru." : "Keterangan QRIS disimpan." };
+  });
+}
+
+export async function aksiHapusQris(_: ActionState, _fd: FormData): Promise<ActionState> {
+  void _fd;
+  return runAction(async (user) => {
+    await tagihan.hapusQris(user);
+    segarkan();
+    return { message: "QRIS dihapus. Pasang QRIS baru agar anggota bisa membayar." };
+  });
+}
+
+export async function aksiBuatTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    const r = await tagihan.buatTagihan(user, formToObject(fd));
+    segarkan();
+    const tanpaAkun = r.tanpaAkun > 0 ? ` ${r.tanpaAkun} anggota belum punya akun sehingga tidak menerima notifikasi.` : "";
+    return { message: `Tagihan dibuat untuk ${r.jumlah} anggota dan notifikasi sudah dikirim.${tanpaAkun}` };
+  });
+}
+
+export async function aksiUbahTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    await tagihan.ubahTagihan(user, formToObject(fd));
+    segarkan();
+    return { message: "Tagihan diperbarui." };
+  });
+}
+
+export async function aksiAturStatusTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    const r = await tagihan.aturStatusTagihan(user, formToObject(fd));
+    segarkan();
+    return { message: r.ditutup ? "Tagihan ditutup. Anggota tidak bisa lagi mengirim klaim bayar." : "Tagihan dibuka kembali." };
+  });
+}
+
+export async function aksiHapusTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    await tagihan.hapusTagihan(user, formToObject(fd));
+    segarkan();
+    return { message: "Tagihan dihapus." };
+  });
+}
+
+export async function aksiKlaimTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    await tagihan.klaimBayar(user, formToObject(fd), await berkasDariForm(fd, "bukti", "bukti", user));
+    segarkan();
+    return { message: "Terima kasih. Bendahara akan memeriksa pembayaran Anda." };
+  });
+}
+
+export async function aksiBatalKlaimTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    await tagihan.batalKlaim(user, formToObject(fd));
+    segarkan();
+    return { message: "Klaim dibatalkan. Tagihan kembali berstatus belum bayar." };
+  });
+}
+
+export async function aksiVerifikasiTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    const r = await tagihan.verifikasiTagihan(user, formToObject(fd));
+    segarkan();
+    return { message: r.status === "lunas" ? "Pembayaran diverifikasi: status Lunas dan Pemasukan dicatat." : "Klaim ditolak dan anggota diberi tahu alasannya." };
+  });
+}
+
+export async function aksiLunasTanpaKlaim(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    await tagihan.lunasTanpaKlaim(user, formToObject(fd));
+    segarkan();
+    return { message: "Pembayaran dicatat: status Lunas dan Pemasukan dibuat." };
+  });
+}
+
+export async function aksiBebaskanTagihan(_: ActionState, fd: FormData): Promise<ActionState> {
+  return runAction(async (user) => {
+    await tagihan.bebaskanTagihan(user, formToObject(fd));
+    segarkan();
+    return { message: "Anggota dibebaskan dari tagihan ini." };
   });
 }

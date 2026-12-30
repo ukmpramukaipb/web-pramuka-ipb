@@ -58,17 +58,24 @@ export function KoreksiPresensiDialog({ rapatId, anggotaId, nama, statusSaatIni 
   );
 }
 
-/** Setujui langsung; tolak membuka dialog alasan wajib (Req 7.3, 7.4). */
+/** Setujui dan tolak sama-sama dikonfirmasi; tolak meminta alasan wajib (Req 7.3, 7.4). */
 export function KeputusanIzin({ izinId, nama }: { izinId: string; nama: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ActionForm action={aksiPutuskanIzin} errorDisplay="toast">
-        <input type="hidden" name="izinId" value={izinId} />
-        <input type="hidden" name="keputusan" value="setujui" />
-        <SubmitButton size="sm" pendingText="Menyetujui…" icon={<CircleCheck data-icon="inline-start" aria-hidden="true" />} aria-label={`Setujui izin ${nama}`}>
-          Setujui
-        </SubmitButton>
-      </ActionForm>
+      <FormDialog
+        trigger={
+          <Button size="sm" aria-label={`Setujui izin ${nama}`}>
+            <CircleCheck data-icon="inline-start" aria-hidden="true" />
+            Setujui
+          </Button>
+        }
+        title={`Setujui izin ${nama}?`}
+        description="Presensinya dicatat sesuai jenis izin dan anggota diberi tahu."
+        action={aksiPutuskanIzin}
+        submitLabel="Ya, setujui"
+        pendingText="Menyetujui…"
+        hidden={{ izinId, keputusan: "setujui" }}
+      />
       <FormDialog
         trigger={
           <Button variant="destructive-subtle" size="sm" aria-label={`Tolak izin ${nama}`}>

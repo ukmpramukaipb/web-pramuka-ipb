@@ -14,6 +14,7 @@ import type {
   TindakLanjutRecord,
 } from "@/lib/services/anggota/types";
 import type { JenisKelamin, Jenjang, StatusAnggota } from "@/lib/validation/anggota";
+import type { Agama, GolonganDarah } from "@/lib/validation/anggota-data-diri";
 import { defineDemoCollection, demoId } from "../store";
 import { DEMO_BIDANG, DEMO_PERIODE_AKTIF_ID } from "./organisasi";
 
@@ -109,6 +110,48 @@ function nimUntuk(i: number, angkatan: number, fak: (typeof FAKULTAS)[number]): 
   return `${fak[0]}${pad(10 + ((i * 7) % 80), 2)}01${pad(angkatan % 100, 2)}1${pad(i + 1, 3)}`;
 }
 
+/* ---- Data diri demo ("Lengkapi data diri"): sebagian besar lengkap, beberapa sengaja belum. ---- */
+const KOTA_LAHIR = ["Bogor", "Bandung", "Jakarta", "Surabaya", "Medan", "Padang", "Makassar", "Yogyakarta", "Semarang", "Palembang", "Malang", "Denpasar"] as const;
+const AGAMA_DEMO: readonly Agama[] = ["Islam", "Islam", "Protestan", "Islam", "Katolik", "Islam", "Hindu", "Islam", "Islam", "Buddha", "Islam", "Konghucu"];
+const GOLDAR_DEMO: readonly GolonganDarah[] = ["O", "A", "B", "AB", "O", "A", "tidak_tahu", "B", "O"];
+const JALAN_DEMO = ["Jl. Babakan Raya", "Jl. Babakan Tengah", "Jl. Raya Dramaga", "Jl. Perwira", "Jl. Bara IV", "Jl. Cibanteng Proyek"] as const;
+const WALI_DEMO = [
+  ["Siti Rahmah", "Ibu"],
+  ["Bambang Sutrisno", "Ayah"],
+  ["Sri Wahyuni", "Ibu"],
+  ["Agus Salim", "Ayah"],
+  ["Dewi Lestari", "Kakak"],
+  ["Hadi Purnomo", "Ayah"],
+  ["Nur Aini", "Ibu"],
+  ["Joko Santoso", "Wali"],
+] as const;
+const KESEHATAN_DEMO = [null, null, "Alergi udang dan kepiting.", null, null, null, "Asma ringan, selalu membawa inhaler.", null, null, null, "Maag; perlu makan tepat waktu.", null, null] as const;
+/** Citra (akun anggota@demo) sengaja belum mengisi data diri agar pengingat di Beranda Anggota terlihat. */
+const DATA_DIRI_KOSONG = new Set(["anggota@demo.racana-ipb.id"]);
+/** Baru mengisi tempat dan tanggal lahir. */
+const DATA_DIRI_SEBAGIAN = new Set(["Intan Permatasari", "Fikri Maulana", "Kevin Aditya", "Nabila Khairunnisa"]);
+
+function dataDiriDemo(i: number, p: Profil & { email: string | null }): Partial<AnggotaRecord> {
+  if ((p.email && DATA_DIRI_KOSONG.has(p.email)) || p.status === "pendaftar") return {};
+  const dasar: Partial<AnggotaRecord> = {
+    tempatLahir: KOTA_LAHIR[i % KOTA_LAHIR.length]!,
+    tanggalLahir: `${p.angkatan - 18 - (i % 2)}-${pad((i % 12) + 1, 2)}-${pad(((i * 7) % 28) + 1, 2)}`,
+    dataDiriDiperbaruiPada: new Date(`2026-${pad((i % 9) + 1, 2)}-15T10:00:00+07:00`),
+  };
+  if (DATA_DIRI_SEBAGIAN.has(p.nama)) return dasar;
+  const [wali, hubungan] = WALI_DEMO[i % WALI_DEMO.length]!;
+  return {
+    ...dasar,
+    agama: AGAMA_DEMO[i % AGAMA_DEMO.length]!,
+    alamatDomisili: `${JALAN_DEMO[i % JALAN_DEMO.length]} No. ${((i * 3) % 90) + 1}, Babakan, Dramaga, Kabupaten Bogor`,
+    golonganDarah: GOLDAR_DEMO[i % GOLDAR_DEMO.length]!,
+    kontakDaruratNama: wali,
+    kontakDaruratHubungan: hubungan,
+    kontakDaruratTelepon: `08${pad(1300000000 + i * 6151337, 10).slice(0, 10)}`,
+    catatanKesehatan: KESEHATAN_DEMO[i % KESEHATAN_DEMO.length] ?? null,
+  };
+}
+
 export interface DemoAnggota {
   anggota: AnggotaRecord[];
   riwayatJenjang: RiwayatJenjangRecord[];
@@ -159,6 +202,7 @@ export const demoAnggota = defineDemoCollection<DemoAnggota>("anggota", () => {
       status,
       alasanBerakhir: p.alasan ?? null,
       daftarUlangPeriodeId: p.daftarUlang ? DEMO_PERIODE_AKTIF_ID : null,
+      ...dataDiriDemo(i, p),
       createdAt: new Date(`${p.tamu ?? "2026-11-20"}T08:00:00+07:00`),
     });
 

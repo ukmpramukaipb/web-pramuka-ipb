@@ -1,5 +1,6 @@
 import type { RowError } from "@/lib/domain/csv";
 import type { DataAnggota, JenisKelamin, Jenjang, Racana, StatusAnggota } from "@/lib/validation/anggota";
+import type { Agama, GolonganDarah } from "@/lib/validation/anggota-data-diri";
 
 export interface AnggotaRecord {
   id: string;
@@ -22,6 +23,23 @@ export interface AnggotaRecord {
   status: StatusAnggota;
   alasanBerakhir: string | null;
   daftarUlangPeriodeId: string | null;
+  /*
+   * Data diri yang dilengkapi Anggota sendiri ("Lengkapi data diri"). Opsional karena rekaman lama dan daftar
+   * yang sudah disaring (lihat privasi.ts) tidak memuatnya. Kosong = belum diisi.
+   */
+  tempatLahir?: string | null;
+  /** `YYYY-MM-DD` */
+  tanggalLahir?: string | null;
+  agama?: Agama | null;
+  alamatDomisili?: string | null;
+  /** Data kesehatan: hanya izin `anggota.kesehatan`. */
+  golonganDarah?: GolonganDarah | null;
+  kontakDaruratNama?: string | null;
+  kontakDaruratHubungan?: string | null;
+  kontakDaruratTelepon?: string | null;
+  /** Data kesehatan (alergi, riwayat penyakit): hanya izin `anggota.kesehatan`. */
+  catatanKesehatan?: string | null;
+  dataDiriDiperbaruiPada?: Date | null;
   createdAt: Date;
 }
 

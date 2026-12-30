@@ -105,7 +105,7 @@ Cadangan dari aplikasi berisi semua tabel dalam bentuk yang bisa dibuka di Excel
 2. Tekan **Unduh cadangan lengkap**. Tunggu beberapa detik sampai berkas `cadangan-pramuka-ipb-TANGGAL.zip` tersimpan.
 3. Buka Google Drive organisasi, masuk folder **Cadangan Web** (buat bila belum ada).
 4. Unggah ZIP tanpa mengganti namanya. Simpan paling sedikit 3 cadangan terakhir.
-5. Hapus ZIP dari laptop atau ponsel pribadi setelah terunggah. ZIP berisi data pribadi anggota.
+5. Hapus ZIP dari laptop atau ponsel pribadi setelah terunggah. ZIP berisi data pribadi anggota, termasuk data diri yang mereka isi sendiri di Profil (tanggal lahir, alamat, kontak darurat, golongan darah, dan catatan kesehatan). Di dalam aplikasi, golongan darah dan catatan kesehatan hanya terlihat oleh Sekretaris, Ketua Dewan Racana, Pemangku Adat, Pembina, dan anggota itu sendiri, jadi jangan bagikan isi ZIP ke pengurus lain.
 
 Isi ZIP:
 
@@ -172,6 +172,18 @@ Workflow sudah ada di `.github/workflows/cron.yml`.
 5. Pilih **Pemicu 15 menit** > **Run workflow** untuk mencoba. Hasilnya harus hijau.
 6. Repositori publik: GitHub mematikan jadwal setelah 60 hari tanpa aktivitas di repositori. Bila Status Sistem menunjukkan pemicu berhenti, buka tab Actions > Pemicu 15 menit > **Enable workflow**.
 
+## Tagihan dan QRIS
+
+Bendahara bisa menagih anggota untuk kaos, biaya kegiatan, dan sejenisnya di **Portal Pengurus > Keuangan > Tagihan**. Anggota membayar lewat satu QRIS statis milik racana, lalu menekan **Saya sudah bayar**. Bendahara mencocokkan dengan mutasi di aplikasi merchant QRIS, lalu menekan **Verifikasi lunas**. Langkah lengkapnya ada di Pusat Bantuan, panduan "Membuat tagihan dan memverifikasi pembayaran QRIS".
+
+Yang perlu diketahui pengelola:
+
+1. **Satu QRIS untuk semua.** Gambar QRIS dipasang Bendahara di halaman Tagihan dan juga tampil di **Iuran Saya**. Bila racana mengganti akun merchant, Bendahara cukup menekan **Ganti QRIS**. Gambar lama langsung dihapus dari penyimpanan.
+2. **Tidak ada pengecekan otomatis.** QRIS statis tidak mengirim kabar pembayaran ke aplikasi. Status Lunas hanya berubah setelah Bendahara memverifikasi, jadi akses ke aplikasi merchant QRIS harus dipegang Bendahara yang sedang menjabat dan diserahkan saat ganti kepengurusan.
+3. **Pemasukan tercatat otomatis.** Setiap verifikasi membuat Pemasukan berkategori "Tagihan" di buku kas yang dipilih. Pemasukan ini tidak bisa diubah atau dibatalkan dari halaman Transaksi. Bila terjadi salah verifikasi, catat koreksinya sebagai Pengeluaran biasa dengan keterangan yang jelas.
+4. **Penyimpanan.** Gambar QRIS dan bukti bayar anggota disimpan di bucket `bukti` Supabase (privat). Bukti dari klaim yang dibatalkan atau ditolak dihapus otomatis.
+5. **Email.** Tagihan untuk semua anggota mengirim notifikasi ke setiap anggota. Email hanya dikirim kepada anggota yang menyalakan email kategori Keuangan, lewat antrean yang diproses setiap 15 menit. Perhatikan batas Brevo 300 email per hari bila membuat beberapa tagihan besar di hari yang sama.
+
 ## Bila terjadi masalah
 
 ### Situs tidak bisa dibuka
@@ -228,6 +240,7 @@ Aturan keamanan masuk yang berlaku sejak 30 Desember 2026:
 - **Satu jaringan** (mis. Wi-Fi kampus) dibatasi 30 percobaan gagal per 15 menit agar orang tidak bisa menebak banyak akun sekaligus.
 - **Tautan atur ulang sandi**: paling banyak 3 kali per jam untuk satu email dan 10 kali per jam dari satu jaringan.
 - **Membuka situs umum mengakhiri sesi**: Beranda, Tentang, Kegiatan, Galeri, Kontak, dan Daftar membuat pengguna keluar dari portal di perangkat itu. Pusat Bantuan dan tombol **Lihat di situs** dari alat pengurus tidak membuat keluar.
+- **Tidak dipakai 30 menit mengakhiri sesi**: bila portal tidak dipakai selama 30 menit (misalnya pengguna pindah ke aplikasi lain), ia perlu masuk lagi dengan kata sandi. Yang dihitung pemakaian: membuka halaman, mengetuk, mengetik, dan menggulir, di tab portal mana pun pada peramban itu. Orang yang terus mengetik risalah panjang tidak dikeluarkan. Pengecualian: layar QR presensi yang sedang tampil (sebelum sesi presensi ditutup) tetap dihitung dipakai selama terlihat di layar, jadi aman dipasang di proyektor sepanjang rapat. Batas ini hanya untuk perangkat itu; sesi di HP atau laptop lain tidak ikut berakhir.
 - **Kata sandi baru** minimal 8 karakter dan berisi huruf dan angka. Aturan yang sama dipasang di Supabase > **Authentication > Sign In / Providers > Email** (Minimum password length 8, Password requirements "Letters and digits"). Jangan dilonggarkan.
 - **Email pemberitahuan** "Kata sandi akun Pramuka IPB Anda telah diubah" dikirim setiap kali kata sandi diubah, termasuk saat anggota baru pertama kali membuat kata sandi. Pengaturannya di Supabase > **Authentication > Emails**, bagian pemberitahuan keamanan **Password changed**.
 - **CAPTCHA Cloudflare Turnstile** dipasang di halaman Masuk dan Lupa kata sandi. Biasanya pengguna cukup menunggu sebentar sampai kotak pemeriksaan menampilkan centang, tanpa mengeklik apa pun. Tokennya diperiksa Supabase, jadi tebakan kata sandi langsung ke API Supabase (tanpa lewat situs) juga ditolak.
@@ -457,4 +470,5 @@ Memindahkan repositori GitHub:
 - Keluar otomatis di situs umum dijalankan komponen klien `components/situs/BersihkanSesiPortal.tsx` (bukan middleware, karena Next.js membuang header prefetch sebelum middleware sehingga prefetch `<Link>` ikut mengeluarkan pengguna). Daftar halaman dan pengecualian ada di `lib/auth/sesi-publik.ts`. Cookie `rp_masuk` hanya penanda yang terbaca peramban; isinya "1".
 - Formulir berkas (dokumen, desain, bukti, foto inventaris dan laporan, lampiran notulensi) mengunggah langsung dari peramban ke Supabase Storage karena Vercel menolak badan permintaan di atas sekitar 4,5 MB. Peramban meminta tiket bertanda tangan (`lib/actions/unggah.ts`, batas 60 per akun per jam), mengirim berkas ke URL unggah bertanda tangan pada path `sementara/<userId>/<uuid>.<ext>` di bucket kategorinya, lalu formulir hanya mengirim tiketnya. Server Action memeriksa tiket, ukuran asli, dan magic bytes (`lib/services/unggah.ts`), kemudian memindahkan (`move`) berkas ke path akhir; tugas harian `bersihkan_unggahan_sementara` menghapus sisa `sementara/` yang berumur lebih dari 24 jam. Pada mode demo URL unggahnya `/api/unggah/lokal` dan isinya disimpan di memori proses.
 - `/tautan` hanya menerima sesi dari tautan email (klaim JWT `amr` recovery/invite/otp). Sesi hasil login kata sandi langsung ke API Supabase ditolak agar batas login aplikasi tidak bisa dilewati.
+- Tagihan: tabel `tagihan` dan `tagihan_anggota` (`lib/db/schema/keuangan.ts`), service `lib/services/keuangan/tagihan.ts`. QRIS tersimpan di `pengaturan_sistem` kunci `qris_pembayaran` (path di bucket `bukti`, awalan `qris/`) dan disajikan oleh `GET /api/keuangan/qris` untuk setiap anggota yang masuk (`Cache-Control: private, max-age=300`, alamat memuat `?v=<waktu ubah>`). Perubahan status baris memakai `UPDATE ... WHERE status IN (...)` sehingga dua Bendahara tidak bisa memverifikasi klaim yang sama dua kali.
 - Panduan ini dibaca aplikasi dari `docs/PANDUAN-PENGELOLA.md`. Bila judul bagian diubah, perbarui juga jangkar di `lib/services/sistem/types.ts` (`PANDUAN`).

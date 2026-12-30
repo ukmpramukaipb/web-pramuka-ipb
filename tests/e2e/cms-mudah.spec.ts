@@ -154,6 +154,7 @@ test.describe("CMS berita dari ponsel", () => {
     await pratinjau.getByRole("button", { name: "Tutup" }).click();
 
     await page.getByRole("button", { name: "Terbitkan", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Ya, terbitkan berita" }).click();
     await expect(page.getByText("Berita sudah tampil di situs.")).toBeVisible({ timeout: 60_000 });
     await page.waitForURL(/\/pengurus\/huminfo\/konten\/[0-9a-f-]{36}$/, { timeout: 60_000 });
 
@@ -254,6 +255,7 @@ test.describe("Album galeri dari ponsel", () => {
     expect(seriusSaja(axeEditor.violations), "axe editor").toEqual([]);
 
     await page.getByRole("button", { name: "Terbitkan", exact: true }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Ya, terbitkan album" }).click();
     await expect(page.getByText("Album sudah tampil di situs.")).toBeVisible({ timeout: 60_000 });
     await page.waitForURL(/\/pengurus\/huminfo\/konten\/[0-9a-f-]{36}$/, { timeout: 60_000 });
 

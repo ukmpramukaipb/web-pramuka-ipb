@@ -8,6 +8,7 @@ import { laporanKeXlsx } from "@/lib/xlsx/laporan-xlsx";
 import { hariIni } from "../organisasi/types";
 import { ambilBukti } from "./berkas";
 import { bukaBuktiIuran, bukaBuktiTransaksi, laporanKegiatan, laporanKeuangan } from "./index";
+import { bukaBuktiTagihan } from "./tagihan";
 
 export type FormatLaporan = "pdf" | "xlsx";
 
@@ -36,9 +37,15 @@ export async function eksporLaporanKegiatan(user: SessionUser, input: unknown, f
 
 export type HasilBukti = { jenis: "alihkan"; url: string } | { jenis: "berkas"; isi: Uint8Array; tipe: string; nama: string };
 
-/** Bukti Transaksi (terbuka bagi Anggota) atau Iuran (Bendahara/pemilik). Data awal demo tanpa berkas dijawab PDF ringkasan. */
-export async function bukaBukti(user: SessionUser, jenis: "transaksi" | "iuran", id: string): Promise<HasilBukti | null> {
-  const { path, transaksi } = jenis === "transaksi" ? await bukaBuktiTransaksi(user, id) : { ...(await bukaBuktiIuran(user, id)), transaksi: null };
+/**
+ * Bukti Transaksi (terbuka bagi Anggota), Iuran, atau klaim Tagihan (Bendahara/pemilik). Data awal demo tanpa berkas
+ * dijawab PDF ringkasan.
+ */
+export async function bukaBukti(user: SessionUser, jenis: "transaksi" | "iuran" | "tagihan", id: string): Promise<HasilBukti | null> {
+  const { path, transaksi } =
+    jenis === "transaksi"
+      ? await bukaBuktiTransaksi(user, id)
+      : { ...(jenis === "iuran" ? await bukaBuktiIuran(user, id) : await bukaBuktiTagihan(user, id)), transaksi: null };
   if (!path) return null;
   const b = await ambilBukti(path);
   if (b.jenis === "alihkan") return { jenis: "alihkan", url: b.url };
@@ -51,7 +58,7 @@ export async function bukaBukti(user: SessionUser, jenis: "transaksi" | "iuran",
         ["Keterangan", transaksi.keterangan ?? "-"],
         ["Nominal", fmtRupiah(transaksi.nominal)],
       ]
-    : [["Jenis", "Bukti transfer iuran"]];
+    : [["Jenis", jenis === "tagihan" ? "Bukti bayar tagihan" : "Bukti transfer iuran"]];
   const isi = buatPdf({
     judul: "Bukti transaksi (contoh data demo)",
     subjudul: "Berkas asli tidak disimpan pada mode demo.",

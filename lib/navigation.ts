@@ -118,6 +118,7 @@ export const portals: Record<PortalKey, PortalDefinition> = {
         items: [
           { title: "Transparansi Keuangan", href: "/anggota/transparansi", icon: "transparansi", description: "Saldo, grafik cashflow, daftar transaksi, dan bukti." },
           { title: "Iuran Saya", href: "/anggota/iuran", icon: "iuran", description: "Status iuran bulanan dan unggah bukti pembayaran." },
+          { title: "Tagihan Saya", href: "/anggota/tagihan", icon: "keuangan", description: "Tagihan dari Bendahara, bayar lewat QRIS, lalu kirim klaim bayar." },
           {
             title: "Pengajuan Dana",
             href: "/anggota/pengajuan-dana",
@@ -231,7 +232,7 @@ export const portals: Record<PortalKey, PortalDefinition> = {
             title: "Keuangan",
             href: "/pengurus/keuangan",
             icon: "keuangan",
-            description: "Transaksi, buku kas, anggaran, pengajuan dana, iuran, dan laporan.",
+            description: "Transaksi, buku kas, anggaran, pengajuan dana, iuran, tagihan, dan laporan.",
             roles: ["Bendahara", "Ketua_DR", "Admin_Sistem"],
             children: [
               { title: "Transaksi", href: "/pengurus/keuangan" },
@@ -239,6 +240,7 @@ export const portals: Record<PortalKey, PortalDefinition> = {
               { title: "Anggaran", href: "/pengurus/keuangan/anggaran" },
               { title: "Pengajuan Dana", href: "/pengurus/keuangan/pengajuan-dana" },
               { title: "Iuran", href: "/pengurus/keuangan/iuran" },
+              { title: "Tagihan", href: "/pengurus/keuangan/tagihan" },
               { title: "Laporan", href: "/pengurus/keuangan/laporan" },
             ],
           },
@@ -403,9 +405,11 @@ export const builtRoutes: ReadonlySet<string> = new Set([
   "/pengurus/keuangan/anggaran",
   "/pengurus/keuangan/pengajuan-dana",
   "/pengurus/keuangan/iuran",
+  "/pengurus/keuangan/tagihan",
   "/pengurus/keuangan/laporan",
   "/anggota/transparansi",
   "/anggota/iuran",
+  "/anggota/tagihan",
   "/anggota/pengajuan-dana",
   // Dasbor Ketua, Portal Pembina, dan Modul Pesan (tugas 17)
   "/pengurus/kinerja/pembinaan",

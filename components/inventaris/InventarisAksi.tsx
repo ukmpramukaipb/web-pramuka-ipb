@@ -105,7 +105,7 @@ export function AjukanPinjamDialog({ barangId, nama, tersedia, hari }: { barangI
   );
 }
 
-/** Sekretaris menyetujui atau menolak pengajuan pinjam. */
+/** Sekretaris menyetujui (langsung) atau menolak (dengan konfirmasi) pengajuan pinjam. */
 export function PutusanPinjamAksi({ id, ringkas }: { id: string; ringkas: string }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -116,25 +116,41 @@ export function PutusanPinjamAksi({ id, ringkas }: { id: string; ringkas: string
           Setujui
         </SubmitButton>
       </ActionForm>
-      <ActionForm action={aksiPutuskanPinjam} errorDisplay="toast">
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="keputusan" value="tolak" />
-        <SubmitButton size="sm" variant="destructive-subtle" pendingText="Menolak…" icon={<CircleX data-icon="inline-start" aria-hidden="true" />} aria-label={`Tolak peminjaman ${ringkas}`}>
-          Tolak
-        </SubmitButton>
-      </ActionForm>
+      <FormDialog
+        trigger={
+          <Button size="sm" variant="destructive-subtle" aria-label={`Tolak peminjaman ${ringkas}`}>
+            <CircleX data-icon="inline-start" aria-hidden="true" />
+            Tolak
+          </Button>
+        }
+        title="Tolak peminjaman ini?"
+        description={`Pengajuan pinjam ${ringkas} ditolak dan peminjam diberi tahu. Keputusan ini tidak bisa diubah; peminjam perlu mengajukan lagi bila masih perlu.`}
+        action={aksiPutuskanPinjam}
+        submitLabel="Ya, tolak peminjaman"
+        submitVariant="destructive"
+        pendingText="Menolak…"
+        hidden={{ id, keputusan: "tolak" }}
+      />
     </div>
   );
 }
 
-/** Catat pengembalian barang (Req 27.5). */
+/** Catat pengembalian barang (Req 27.5). Tidak bisa dibatalkan, jadi ditanyakan dulu. */
 export function KembalikanButton({ id, ringkas }: { id: string; ringkas: string }) {
   return (
-    <ActionForm action={aksiKembalikanBarang} errorDisplay="toast">
-      <input type="hidden" name="id" value={id} />
-      <SubmitButton size="sm" variant="outline" pendingText="Mencatat…" icon={<Undo2 data-icon="inline-start" aria-hidden="true" />} aria-label={`Catat kembali ${ringkas}`}>
-        Catat kembali
-      </SubmitButton>
-    </ActionForm>
+    <FormDialog
+      trigger={
+        <Button size="sm" variant="outline" aria-label={`Catat kembali ${ringkas}`}>
+          <Undo2 data-icon="inline-start" aria-hidden="true" />
+          Catat kembali
+        </Button>
+      }
+      title="Catat barang sudah kembali?"
+      description={`Pinjaman ${ringkas} dicatat selesai hari ini: stoknya tersedia lagi untuk dipinjam dan peminjam diberi tahu. Catatan ini tidak bisa dibatalkan.`}
+      action={aksiKembalikanBarang}
+      submitLabel="Ya, catat sudah kembali"
+      pendingText="Mencatat…"
+      hidden={{ id }}
+    />
   );
 }

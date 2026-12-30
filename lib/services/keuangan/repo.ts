@@ -1,8 +1,9 @@
 /** Repositori Modul Keuangan: Drizzle (mode db) dan memori (mode demo) dengan antarmuka sama. */
 import { and, asc, eq, inArray, isNotNull, type SQL } from "drizzle-orm";
-import { anggaran, bukuKas, iuran, pengajuanDana, pengaturanSistem, transaksi } from "@/lib/db/schema";
+import { anggaran, bukuKas, iuran, pengajuanDana, pengaturanSistem, tagihanAnggota, transaksi } from "@/lib/db/schema";
 import { demoKeuangan } from "../demo/seed/keuangan";
 import { demoAktivitas } from "../demo/seed/aktivitas";
+import { demoTagihan } from "../demo/seed/tagihan";
 import { newId } from "../demo/store";
 import { usesDatabase } from "../mode";
 import { type DbExecutor, readExecutor } from "../tx";
@@ -61,35 +62,41 @@ function iuranDemo(): IuranRekaman[] {
   return demoAktivitas().iuran as unknown as IuranRekaman[];
 }
 
+/** Data Keuangan demo; seed Tagihan dijalankan lebih dulu karena menambahkan Pemasukan dari tagihan yang sudah Lunas. */
+function kas() {
+  demoTagihan();
+  return demoKeuangan();
+}
+
 /** Salinan dangkal agar pemanggil memegang nilai "sebelum" yang tidak ikut berubah oleh update (audit demo menyimpan rujukan). */
 const salin = <T extends object>(x: T): T => ({ ...x });
 
 const demoRepo: KeuanganRepo = {
   async listBukuKas() {
-    return demoKeuangan().bukuKas.map((b) => ({ ...b }));
+    return kas().bukuKas.map((b) => ({ ...b }));
   },
   async listTransaksi() {
-    return demoKeuangan().transaksi.map(salin).sort(urutTanggal);
+    return kas().transaksi.map(salin).sort(urutTanggal);
   },
   async getTransaksi(id) {
-    const t = demoKeuangan().transaksi.find((x) => x.id === id);
+    const t = kas().transaksi.find((x) => x.id === id);
     return t ? salin(t) : null;
   },
   async insertTransaksi(v) {
     const rec: TransaksiRecord = { ...v, id: newId(), createdAt: new Date() };
-    demoKeuangan().transaksi.push(rec);
+    kas().transaksi.push(rec);
     return rec;
   },
   async updateTransaksi(id, patch) {
-    const t = demoKeuangan().transaksi.find((x) => x.id === id);
+    const t = kas().transaksi.find((x) => x.id === id);
     if (t) Object.assign(t, patch);
   },
 
   async listAnggaran() {
-    return demoKeuangan().anggaran.map((a) => ({ ...a }));
+    return kas().anggaran.map((a) => ({ ...a }));
   },
   async setAnggaranKegiatan(kegiatanId, nominal) {
-    const s = demoKeuangan();
+    const s = kas();
     const ada = s.anggaran.find((a) => a.kegiatanId === kegiatanId);
     if (ada) {
       ada.nominal = nominal;
@@ -101,19 +108,19 @@ const demoRepo: KeuanganRepo = {
   },
 
   async listPengajuan() {
-    return demoKeuangan().pengajuan.map(salin).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
+    return kas().pengajuan.map(salin).sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
   },
   async getPengajuan(id) {
-    const p = demoKeuangan().pengajuan.find((x) => x.id === id);
+    const p = kas().pengajuan.find((x) => x.id === id);
     return p ? salin(p) : null;
   },
   async insertPengajuan(v) {
     const rec: PengajuanDanaRecord = { ...v, id: newId(), status: "Diajukan", disetujuiBendaharaOleh: null, disetujuiKetuaOleh: null, alasanTolak: null, createdAt: new Date() };
-    demoKeuangan().pengajuan.push(rec);
+    kas().pengajuan.push(rec);
     return rec;
   },
   async updatePengajuan(id, patch) {
-    const p = demoKeuangan().pengajuan.find((x) => x.id === id);
+    const p = kas().pengajuan.find((x) => x.id === id);
     if (p) Object.assign(p, patch);
   },
 
@@ -142,10 +149,10 @@ const demoRepo: KeuanganRepo = {
     if (i) Object.assign(i, patch);
   },
   async nominalIuran() {
-    return demoKeuangan().pengaturan.nominalIuran;
+    return kas().pengaturan.nominalIuran;
   },
   async setNominalIuran(nominal) {
-    demoKeuangan().pengaturan.nominalIuran = nominal;
+    kas().pengaturan.nominalIuran = nominal;
   },
 };
 
@@ -153,7 +160,8 @@ const demoRepo: KeuanganRepo = {
 
 function dbRepo(db: DbExecutor): KeuanganRepo {
   type BarisTransaksi = typeof transaksi.$inferSelect;
-  const keRecord = (r: BarisTransaksi, iuranId: string | null): TransaksiRecord => ({
+  type Tautan = { iuranId: string | null; tagihanAnggotaId: string | null };
+  const keRecord = (r: BarisTransaksi, tautan: Tautan): TransaksiRecord => ({
     id: r.id,
     bukuKasId: r.bukuKasId,
     tanggal: r.tanggal,
@@ -163,7 +171,8 @@ function dbRepo(db: DbExecutor): KeuanganRepo {
     keterangan: r.keterangan,
     kegiatanId: r.kegiatanId,
     pengajuanDanaId: r.pengajuanDanaId,
-    iuranId,
+    iuranId: tautan.iuranId,
+    tagihanAnggotaId: tautan.tagihanAnggotaId,
     buktiPath: r.buktiPath,
     buktiStatus: r.buktiStatus,
     dibatalkan: r.dibatalkan,
@@ -171,9 +180,21 @@ function dbRepo(db: DbExecutor): KeuanganRepo {
     dicatatOleh: r.dicatatOleh,
     createdAt: r.createdAt,
   });
-  const peta = async (): Promise<Map<string, string>> => {
-    const rows = await db.select({ id: iuran.id, transaksiId: iuran.transaksiId }).from(iuran).where(isNotNull(iuran.transaksiId));
-    return new Map(rows.map((r) => [r.transaksiId!, r.id]));
+  /** Transaksi → Iuran / baris Tagihan asalnya. `transaksiId` diisi untuk satu transaksi saja. */
+  const peta = async (transaksiId?: string): Promise<(id: string) => Tautan> => {
+    const [iu, tg] = await Promise.all([
+      db
+        .select({ id: iuran.id, transaksiId: iuran.transaksiId })
+        .from(iuran)
+        .where(transaksiId ? eq(iuran.transaksiId, transaksiId) : isNotNull(iuran.transaksiId)),
+      db
+        .select({ id: tagihanAnggota.id, transaksiId: tagihanAnggota.transaksiId })
+        .from(tagihanAnggota)
+        .where(transaksiId ? eq(tagihanAnggota.transaksiId, transaksiId) : isNotNull(tagihanAnggota.transaksiId)),
+    ]);
+    const pIuran = new Map(iu.map((r) => [r.transaksiId!, r.id]));
+    const pTagihan = new Map(tg.map((r) => [r.transaksiId!, r.id]));
+    return (id) => ({ iuranId: pIuran.get(id) ?? null, tagihanAnggotaId: pTagihan.get(id) ?? null });
   };
   const keIuran = (r: typeof iuran.$inferSelect): IuranRekaman => ({ id: r.id, anggotaId: r.anggotaId, bulan: r.bulan, nominal: r.nominal, status: r.status, buktiPath: r.buktiPath, transaksiId: r.transaksiId, diverifikasiPada: r.diverifikasiPada });
   const keAnggaran = (r: typeof anggaran.$inferSelect): AnggaranRecord => ({ id: r.id, kegiatanId: r.kegiatanId, bidangId: r.bidangId, nominal: r.nominal });
@@ -197,22 +218,23 @@ function dbRepo(db: DbExecutor): KeuanganRepo {
       return (await db.select().from(bukuKas).orderBy(asc(bukuKas.createdAt))).map((b) => ({ id: b.id, nama: b.nama, saldoAwal: b.saldoAwal }));
     },
     async listTransaksi() {
-      const [rows, map] = await Promise.all([db.select().from(transaksi).orderBy(asc(transaksi.tanggal), asc(transaksi.createdAt)), peta()]);
-      return rows.map((r) => keRecord(r, map.get(r.id) ?? null));
+      const [rows, tautan] = await Promise.all([db.select().from(transaksi).orderBy(asc(transaksi.tanggal), asc(transaksi.createdAt)), peta()]);
+      return rows.map((r) => keRecord(r, tautan(r.id)));
     },
     async getTransaksi(id) {
       const [r] = await db.select().from(transaksi).where(eq(transaksi.id, id)).limit(1);
       if (!r) return null;
-      return keRecord(r, (await peta()).get(r.id) ?? null);
+      return keRecord(r, (await peta(r.id))(r.id));
     },
     async insertTransaksi(v) {
-      const { iuranId, ...kolom } = v;
+      const { iuranId, tagihanAnggotaId, ...kolom } = v;
       const [r] = await db.insert(transaksi).values(kolom).returning();
-      return keRecord(r!, iuranId);
+      return keRecord(r!, { iuranId, tagihanAnggotaId: tagihanAnggotaId ?? null });
     },
     async updateTransaksi(id, patch) {
-      const { iuranId: _abaikan, ...kolom } = patch;
+      const { iuranId: _abaikan, tagihanAnggotaId: _abaikanJuga, ...kolom } = patch;
       void _abaikan;
+      void _abaikanJuga;
       if (Object.keys(kolom).length > 0) await db.update(transaksi).set(kolom).where(eq(transaksi.id, id));
     },
 

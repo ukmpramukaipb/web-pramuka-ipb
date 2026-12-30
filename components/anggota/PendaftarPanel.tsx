@@ -72,12 +72,24 @@ export function PendaftaranToggle({ dibuka, jadwal }: { dibuka: boolean; jadwal?
         </CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-2">
-        <ActionForm action={aksiAturPendaftaran} errorDisplay="toast">
-          <input type="hidden" name="buka" value={dibuka ? "false" : "true"} />
-          <SubmitButton variant={dibuka ? "outline" : "default"} pendingText="Menyimpan…">
-            {dibuka ? "Tutup pendaftaran sekarang" : "Buka pendaftaran sekarang"}
-          </SubmitButton>
-        </ActionForm>
+        {/* Mengubah tampilan situs publik seketika, jadi dikonfirmasi dulu. */}
+        <FormDialog
+          trigger={<Button variant={dibuka ? "outline" : "default"}>{dibuka ? "Tutup pendaftaran sekarang" : "Buka pendaftaran sekarang"}</Button>}
+          title={dibuka ? "Tutup pendaftaran sekarang?" : "Buka pendaftaran sekarang?"}
+          description={
+            <>
+              {dibuka
+                ? "Formulir Daftar Tamu Racana langsung hilang dari situs publik. Pendaftar yang sudah masuk tetap tersimpan."
+                : "Formulir Daftar Tamu Racana langsung tampil di situs publik dan siapa pun dapat mendaftar."}
+              {terjadwal ? " Jadwal otomatis yang sudah diatur akan dihapus." : ""}
+            </>
+          }
+          action={aksiAturPendaftaran}
+          submitLabel={dibuka ? "Ya, tutup pendaftaran" : "Ya, buka pendaftaran"}
+          submitVariant={dibuka ? "destructive" : "default"}
+          pendingText="Menyimpan…"
+          hidden={{ buka: dibuka ? "false" : "true" }}
+        />
         {terjadwal ? <p className="text-xs text-muted-foreground">Menekan tombol ini menghapus jadwal otomatis.</p> : null}
       </CardContent>
     </Card>

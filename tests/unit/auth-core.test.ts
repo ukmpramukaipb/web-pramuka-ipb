@@ -54,9 +54,12 @@ describe("token bertanda tangan", () => {
     expect(await verifyToken(token, `${SECRET}x`)).toBeNull();
   });
 
-  it("sesi berakhir setelah 7 hari tanpa aktivitas (Req 1.5)", async () => {
+  it("sesi berakhir setelah 30 menit tanpa aktivitas (Req 1.5)", async () => {
+    expect(IDLE_TIMEOUT_MS).toBe(30 * MIN);
     const now = Date.UTC(2026, 0, 1);
     const token = await createActivityToken("u1", now, SECRET);
+    expect((await checkActivityToken(token, "u1", now + 29 * MIN, SECRET)).status).toBe("valid");
+    expect((await checkActivityToken(token, "u1", now + 31 * MIN, SECRET)).status).toBe("expired");
     expect((await checkActivityToken(token, "u1", now + IDLE_TIMEOUT_MS, SECRET)).status).toBe("valid");
     expect((await checkActivityToken(token, "u1", now + IDLE_TIMEOUT_MS + 1, SECRET)).status).toBe("expired");
     expect((await checkActivityToken(token, "u2", now, SECRET)).status).toBe("invalid");

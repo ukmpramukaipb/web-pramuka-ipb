@@ -2,6 +2,7 @@
 import { z } from "zod";
 import { BUTIR_SKK, BUTIR_SKU } from "@/lib/domain/jenjang";
 import { JENIS_KELAMIN, JENJANG, NIM_REGEX, PESAN, RACANA } from "./anggota";
+import { cekKontakDarurat, fieldDataDiriTambahan, whatsappSchema } from "./anggota-data-diri";
 
 const teks = z.string().trim();
 const TANGGAL = /^\d{4}-\d{2}-\d{2}$/;
@@ -25,13 +26,30 @@ const dataDiri = {
   status: z.enum(["pendaftar", "aktif", "nonaktif"], { error: "Pilih status keanggotaan" }),
 };
 
-export const anggotaBaruSchema = z.object({
-  ...dataDiri,
-  jenjang: z.enum(JENJANG, { error: PESAN.jenjang }),
-  tanggalPelantikan: kosongJadiNull(z.string().regex(TANGGAL, PESAN.tanggal)),
-});
+export const anggotaBaruSchema = z
+  .object({
+    ...dataDiri,
+    ...fieldDataDiriTambahan,
+    jenjang: z.enum(JENJANG, { error: PESAN.jenjang }),
+    tanggalPelantikan: kosongJadiNull(z.string().regex(TANGGAL, PESAN.tanggal)),
+  })
+  .superRefine(cekKontakDarurat);
 
-export const ubahAnggotaSchema = z.object({ id: uuid, ...dataDiri });
+export const ubahAnggotaSchema = z.object({ id: uuid, ...dataDiri, ...fieldDataDiriTambahan }).superRefine(cekKontakDarurat);
+
+/**
+ * "Lengkapi data diri" oleh Anggota sendiri di Profil. Hanya kolom di sini yang dapat diubah (Zod membuang kunci lain,
+ * mis. nama, status, atau jenjang). NIM opsional: service hanya menerimanya bila NIM di buku induk masih kosong.
+ */
+export const perbaruiDataDiriSchema = z
+  .object({
+    nim: dataDiri.nim.optional(),
+    fakultas: dataDiri.fakultas,
+    angkatan: dataDiri.angkatan,
+    kontak: whatsappSchema,
+    ...fieldDataDiriTambahan,
+  })
+  .superRefine(cekKontakDarurat);
 
 export const ubahJenjangSchema = z.object({
   anggotaId: uuid,

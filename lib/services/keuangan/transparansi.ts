@@ -76,6 +76,8 @@ export async function dataTransparansi(user: SessionUser, f: FilterTransparansi,
   const ringkasanBulan = ringkasPeriode(saldoAwalDipilih, k.domain, { mulai: awalBulanWIB(tahun, bulan), selesai: awalBulanWIB(tahun, bulan + 1) }, bukuTerpilih);
 
   const publik = anonimkanIuran(k.domain);
+  // Bukti bayar Tagihan dikirim Anggota perorangan (bisa memuat nama/rekening), jadi tidak dibuka di transparansi.
+  const buktiPribadi = new Set(k.transaksi.filter((t) => t.tagihanAnggotaId).map((t) => t.id));
   const tampil = (t: TransaksiPublik): TransaksiTampil => ({
     id: t.id,
     tanggal: kunciTanggalWIB(t.tanggal),
@@ -85,7 +87,7 @@ export async function dataTransparansi(user: SessionUser, f: FilterTransparansi,
     nominal: t.nominal,
     bukuKasNama: namaBuku.get(t.bukuKasId) ?? "Buku kas",
     kegiatanNama: t.kegiatanId ? (namaKegiatan.get(t.kegiatanId) ?? null) : null,
-    adaBukti: !t.agregatIuran && Boolean(t.buktiUrl),
+    adaBukti: !t.agregatIuran && Boolean(t.buktiUrl) && !buktiPribadi.has(t.id),
     agregatIuran: t.agregatIuran,
   });
   const lolos = publik.filter(

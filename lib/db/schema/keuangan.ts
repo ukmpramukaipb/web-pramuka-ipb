@@ -3,7 +3,7 @@ import { type AnyPgColumn, bigint, boolean, check, date, index, jsonb, pgTable, 
 import { createdAt, pk, tstz } from "./_helpers";
 import { appUser, bidang } from "./akun";
 import { anggota } from "./anggota";
-import { jenisTransaksiEnum, namaBukuKasEnum, statusBuktiEnum, statusIuranEnum, statusPengajuanDanaEnum } from "./enums";
+import { jenisTransaksiEnum, jenjangEnum, namaBukuKasEnum, statusBuktiEnum, statusIuranEnum, statusPengajuanDanaEnum, statusTagihanAnggotaEnum } from "./enums";
 import { kegiatan } from "./kegiatan";
 
 /** Nominal rupiah bulat (bigint, mode number aman sampai 2^53). */
@@ -102,5 +102,74 @@ export const iuran = pgTable(
     // Adat Racana: minimal Rp1.000 per bulan.
     check("iuran_nominal_minimal", sql`${t.nominal} >= 1000`),
     check("iuran_bulan_tanggal_1", sql`extract(day from ${t.bulan}) = 1`),
+  ],
+);
+
+/**
+ * Tagihan sekali bayar dari Bendahara (mis. kaos angkatan, iuran kemah). Dibayar lewat satu QRIS statis
+ * (`pengaturan_sistem` kunci `qris_pembayaran`); Bendahara memverifikasi klaim secara manual.
+ */
+export const tagihan = pgTable(
+  "tagihan",
+  {
+    id: pk(),
+    judul: text("judul").notNull(),
+    keterangan: text("keterangan"),
+    nominal: rupiah("nominal").notNull(),
+    /** Tanggal terakhir pembayaran (WIB). */
+    tenggat: date("tenggat", { mode: "string" }).notNull(),
+    /** Buku kas bawaan untuk Pemasukan saat pembayaran diverifikasi. */
+    bukuKasId: uuid("buku_kas_id")
+      .notNull()
+      .references(() => bukuKas.id, { onDelete: "restrict" }),
+    /** Sasaran saat dibuat (untuk tampilan): seluruh Anggota aktif, satu jenjang, atau pilihan. */
+    sasaran: text("sasaran", { enum: ["semua", "jenjang", "pilihan"] }).notNull(),
+    sasaranJenjang: jenjangEnum("sasaran_jenjang"),
+    /** Ditutup = Anggota tidak bisa lagi mengirim klaim bayar. */
+    ditutup: boolean("ditutup").notNull().default(false),
+    ditutupPada: tstz("ditutup_pada"),
+    dibuatOleh: uuid("dibuat_oleh").references(() => appUser.id, { onDelete: "set null" }),
+    dibuatPada: tstz("dibuat_pada").notNull().defaultNow(),
+  },
+  (t) => [
+    check("tagihan_nominal_minimal", sql`${t.nominal} >= 1000`),
+    check("tagihan_sasaran_valid", sql`${t.sasaran} in ('semua', 'jenjang', 'pilihan')`),
+    check("tagihan_sasaran_jenjang", sql`${t.sasaran} <> 'jenjang' or ${t.sasaranJenjang} is not null`),
+    index("tagihan_dibuat_idx").on(t.dibuatPada),
+  ],
+);
+
+/** Satu baris per Anggota sasaran Tagihan. */
+export const tagihanAnggota = pgTable(
+  "tagihan_anggota",
+  {
+    id: pk(),
+    tagihanId: uuid("tagihan_id")
+      .notNull()
+      .references(() => tagihan.id, { onDelete: "cascade" }),
+    anggotaId: uuid("anggota_id")
+      .notNull()
+      .references(() => anggota.id, { onDelete: "cascade" }),
+    status: statusTagihanAnggotaEnum("status").notNull().default("belum_bayar"),
+    /** Waktu Anggota menekan "Saya sudah bayar". */
+    klaimPada: tstz("klaim_pada"),
+    /** Bukti bayar opsional dari Anggota (bucket `bukti`). */
+    buktiPath: text("bukti_path"),
+    catatanAnggota: text("catatan_anggota"),
+    /** Alasan klaim terakhir ditolak; dikosongkan saat klaim baru dikirim. */
+    alasanTolak: text("alasan_tolak"),
+    /** Catatan Bendahara: bayar tunai tanpa klaim atau alasan dibebaskan. */
+    catatanBendahara: text("catatan_bendahara"),
+    diverifikasiOleh: uuid("diverifikasi_oleh").references(() => appUser.id, { onDelete: "set null" }),
+    diverifikasiPada: tstz("diverifikasi_pada"),
+    /** Pemasukan yang dibuat saat Lunas. */
+    transaksiId: uuid("transaksi_id").references(() => transaksi.id, { onDelete: "set null" }),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    uniqueIndex("tagihan_anggota_uq").on(t.tagihanId, t.anggotaId),
+    index("tagihan_anggota_anggota_idx").on(t.anggotaId),
+    index("tagihan_anggota_status_idx").on(t.status),
+    uniqueIndex("tagihan_anggota_transaksi_uq").on(t.transaksiId).where(sql`${t.transaksiId} is not null`),
   ],
 );

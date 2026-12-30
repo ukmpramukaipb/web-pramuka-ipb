@@ -17,7 +17,7 @@ Tanpa `NEXT_PUBLIC_SUPABASE_URL`, aplikasi otomatis berjalan dalam **mode demo**
 - Halaman `/login` menampilkan daftar **akun demo per Peran**. Klik salah satu untuk masuk,
   atau ketik email-nya dengan kata sandi `pramuka-demo`.
 - Sesi demo disimpan dalam cookie httpOnly bertanda tangan HMAC (`rp_demo`) dan cookie
-  aktivitas (`rp_aktif`). Batas idle 7 hari tetap berlaku.
+  aktivitas (`rp_aktif`). Batas idle 30 menit tetap berlaku.
 - Penguncian login (5 gagal dalam 15 menit → terkunci 15 menit), tautan reset sandi
   (60 menit, sekali pakai), redirect ke portal Peran utama, dan penolakan 403 + audit
   semuanya aktif. Status penguncian, nonce reset, dan Log_Audit disimpan **di memori
@@ -112,8 +112,11 @@ Kedua workflow hanya berjalan bila folder `.github/` berada di akar repositori.
    (alur `code` PKCE juga didukung).
 7. Jalankan migrasi dan seed (bagian berikut).
 
-Batas idle 7 hari ditegakkan aplikasi (cookie aktivitas bertanda tangan yang diperiksa
-middleware), karena "inactivity timeout" Supabase hanya ada di paket berbayar.
+Batas idle 30 menit (`IDLE_TIMEOUT_MS` di `lib/auth/session-tokens.ts`) ditegakkan aplikasi (cookie
+aktivitas bertanda tangan yang diperiksa middleware), karena "inactivity timeout" Supabase hanya ada di paket
+berbayar. Aktivitas dihitung dari request halaman portal dan dari detak `components/patterns/PenjagaSesi.tsx`
+(`POST /api/sesi/aktif`, paling sering tiap 4 menit selama pengguna mengetuk/mengetik/menggulir). Layar QR presensi
+memakai `useLayarTetapAktif` agar tidak berakhir saat tampil di proyektor.
 
 ## Basis data: migrasi dan seed
 
@@ -142,7 +145,7 @@ RLS adalah lapisan kedua untuk akses langsung via Supabase API (peramban, Realti
 
 | Berkas | Isi |
 |---|---|
-| `middleware.ts` | Runtime Node.js. Sesi idle > 7 hari → diakhiri; portal tanpa sesi → `/login?next=`; Peran tak diizinkan → 403 (`/akses-ditolak`) + Log_Audit; `/login` saat sudah masuk → portal Peran utama. |
+| `middleware.ts` | Runtime Node.js. Sesi idle > 30 menit → diakhiri (hanya perangkat itu); `/api/sesi/aktif` = detak PenjagaSesi (POST memperpanjang sesi yang masih sah, DELETE mengakhiri); portal tanpa sesi → `/login?next=`; Peran tak diizinkan → 403 (`/akses-ditolak`) + Log_Audit; `/login` saat sudah masuk → portal Peran utama. |
 | `lib/authz/roles.ts`, `permissions.ts`, `can.ts`, `portals.ts` | Murni: 10 Peran, matriks kapabilitas ber-scope (bidang/kegiatan/huminfo/self), `can()`, `guard()`, `portalsFor()`, `postLoginPath()`. |
 | `lib/authz/session.ts` | `getSessionUser()` — Peran dibaca dari `peran_assignment` di setiap request. |
 | `lib/authz/guard.ts` | `authorize()` — tolak + catat Log_Audit + `ForbiddenError`. |

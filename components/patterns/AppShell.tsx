@@ -9,6 +9,7 @@ import { sectionsForUser } from "@/lib/navigation-akses";
 import { BrandMark } from "./BrandMark";
 import { MobileNav } from "./MobileNav";
 import { NotificationBell } from "./NotificationBell";
+import { PenjagaSesi } from "./PenjagaSesi";
 import { PortalSwitcher } from "./PortalSwitcher";
 import { SidebarNav } from "./SidebarNav";
 import { UserMenu } from "./UserMenu";
@@ -40,6 +41,8 @@ export function AppShell({ portal, session, notificationSlot, children }: AppShe
 
   return (
     <div className="min-h-dvh bg-background lg:pl-[264px]">
+      {/* Batas idle 30 menit dihitung dari pemakaian sungguhan; layar lama ditutup saat sesi berakhir. */}
+      <PenjagaSesi />
       <a
         href="#konten"
         className="sr-only z-50 rounded-md bg-surface px-4 py-3 text-sm font-semibold text-primary focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:ring-2 focus:ring-ring"

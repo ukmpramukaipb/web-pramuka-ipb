@@ -12,6 +12,9 @@ export const racanaEnum = pgEnum("racana", ["stk", "ipk"]);
 export const jenjangEnum = pgEnum("jenjang", ["tamu", "calon_pandega", "pandega"]);
 export const statusAnggotaEnum = pgEnum("status_anggota", ["pendaftar", "aktif", "nonaktif", "alumni"]);
 export const jenisSkuSkkEnum = pgEnum("jenis_sku_skk", ["sku", "skk"]);
+/** Data diri Anggota (lengkapi data diri). Nilai sama dengan `AGAMA`/`GOLONGAN_DARAH` di lib/validation/anggota-data-diri.ts. */
+export const agamaEnum = pgEnum("agama", ["Islam", "Protestan", "Katolik", "Hindu", "Buddha", "Konghucu"]);
+export const golonganDarahEnum = pgEnum("golongan_darah", ["A", "B", "AB", "O", "tidak_tahu"]);
 
 export const jenisRapatEnum = pgEnum("jenis_rapat", [
   "Musyawarah_Racana",
@@ -45,6 +48,8 @@ export const jenisTransaksiEnum = pgEnum("jenis_transaksi", ["Pemasukan", "Penge
 export const statusBuktiEnum = pgEnum("status_bukti", ["lengkap", "belum"]);
 export const statusPengajuanDanaEnum = pgEnum("status_pengajuan_dana", ["Diajukan", "Disetujui", "Ditolak", "Dicairkan"]);
 export const statusIuranEnum = pgEnum("status_iuran", ["Belum Lunas", "Lunas", "Menunggu Verifikasi"]);
+/** Status satu Anggota pada sebuah Tagihan (dibayar lewat QRIS statis, diverifikasi manual Bendahara). */
+export const statusTagihanAnggotaEnum = pgEnum("status_tagihan_anggota", ["belum_bayar", "menunggu_verifikasi", "lunas", "dibebaskan"]);
 
 export const statusRequestEnum = pgEnum("status_request", [
   "Diajukan",

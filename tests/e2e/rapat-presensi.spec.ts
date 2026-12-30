@@ -104,6 +104,7 @@ test.describe("alur presensi QR end-to-end", () => {
 
     // 5) Rincian rapat: status Hadir; tutup sesi → peserta lain Alpa, jumlah status = peserta wajib.
     await sek.getByRole("button", { name: "Tutup sesi" }).click();
+    await sek.getByRole("dialog", { name: "Tutup sesi presensi?" }).getByRole("button", { name: "Ya, tutup sesi" }).click();
     await expect(sek.getByText("Sesi presensi sudah ditutup")).toBeVisible({ timeout: 15_000 });
     await sek.goto(`/pengurus/rapat/${rapatId}`);
     const baris = sek.getByRole("row", { name: /Citra Anindya/ });

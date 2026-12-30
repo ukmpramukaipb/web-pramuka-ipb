@@ -9,6 +9,7 @@ import { daftarPeminjaman } from "@/lib/services/inventaris";
 import { peringkatKeaktifan } from "@/lib/services/keaktifan";
 import { daftarKonten } from "@/lib/services/konten";
 import { daftarIuran, daftarPengajuan, daftarTransaksi } from "@/lib/services/keuangan";
+import { halamanTagihan } from "@/lib/services/keuangan/tagihan";
 import { daftarPengguna } from "@/lib/services/organisasi";
 import { daftarSesi } from "@/lib/services/rapat";
 import { daftarIzinMasuk } from "@/lib/services/rapat/presensi";
@@ -104,6 +105,9 @@ function pemuatRuang(kunci: KunciRuang, user: SessionUser, now: Date): Promise<P
         ]),
         aman("keuangan.kelola", user, async () => [
           baris("bukti-iuran", (await daftarIuran(user, undefined, now)).ringkasan.menunggu.jumlah, "Bukti iuran", "bukti iuran bulan ini menunggu diperiksa", "/pengurus/keuangan/iuran"),
+        ]),
+        aman("keuangan.kelola", user, async () => [
+          baris("klaim-tagihan", (await halamanTagihan(user, now)).antrean.length, "Klaim tagihan", "klaim bayar tagihan menunggu diverifikasi", "/pengurus/keuangan/tagihan#menunggu"),
         ]),
         aman("keuangan.baca", user, async () => [
           baris(

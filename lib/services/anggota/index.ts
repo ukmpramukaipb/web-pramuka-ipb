@@ -15,11 +15,13 @@ import { BUTIR_SKU, kolomPelantikan, LABEL_JENJANG, labelMasaJenjang, type Label
 import { kirimNotifikasi } from "@/lib/notif";
 import type { DataAnggota, Jenjang, Racana, StatusAnggota } from "@/lib/validation/anggota";
 import { HEADER_ANGGOTA } from "@/lib/validation/anggota";
+import { LABEL_AGAMA, LABEL_GOLONGAN_DARAH, PESAN_DATA_DIRI } from "@/lib/validation/anggota-data-diri";
 import {
   akhiriKeanggotaanSchema,
   anggotaBaruSchema,
   daftarUlangSchema,
   imporCsvSchema,
+  perbaruiDataDiriSchema,
   sahkanButirSchema,
   suratPeringatanSchema,
   ubahAnggotaSchema,
@@ -31,10 +33,13 @@ import { type BidangRecord, hariIni, peranBerlaku, type PeriodeRecord } from "..
 import { withTransaction } from "../tx";
 import { aktivitasAnggota } from "./aktivitas";
 import { bolehBuatAkunAnggota, jumlahTanpaAkun } from "./akun";
+import { type Kelengkapan, kelengkapanDataDiri } from "./kelengkapan";
+import { bolehLihatKesehatan, FIELD_DATA_DIRI, FIELD_KESEHATAN, type FieldDataDiri, samarkanAudit, samarkanPasanganAudit, tanpaDataDiri, tanpaKesehatan } from "./privasi";
 import { anggotaRepo } from "./repo";
 import type { AnggotaBaru, AnggotaFilter, AnggotaRecord, PratinjauImpor } from "./types";
 
 export * from "./types";
+export { type Kelengkapan, kelengkapanDataDiri } from "./kelengkapan";
 
 type Actor = SessionUser;
 
@@ -134,7 +139,8 @@ export async function daftarAnggota(user: Actor, p: ParamDaftar, statusBawaan: r
   const bidangAktif = aktif ? [...bidang.values()].filter((b) => b.periodeId === aktif.id) : [];
   const adaFilter = Boolean(filter.q || filter.racana || filter.jenjang || status || filter.bidangId || filter.daftarUlang);
   return {
-    rows: rows.map((a) => ringkas(a, bidang, aktif, today)),
+    // Daftar tidak memuat data diri tambahan (privasi.ts); cukup ringkasan kelengkapannya.
+    rows: rows.map((a) => ({ ...ringkas(tanpaDataDiri(a), bidang, aktif, today), kelengkapan: kelengkapanDataDiri(a) })),
     total,
     page,
     pageSize: PAGE_SIZE,
@@ -163,8 +169,11 @@ export async function detailAnggota(user: Actor, id: string) {
     repo.suratPeringatan(id),
   ]);
   const bidangAktif = aktif ? [...bidang.values()].filter((b) => b.periodeId === aktif.id) : [];
+  // Data pribadi ikut tampil bagi pembaca detail; data kesehatan hanya bagi izin `anggota.kesehatan` (privasi.ts).
+  const kesehatan = bolehLihatKesehatan(user, a.id);
   return {
-    anggota: ringkas(a, bidang, aktif, hariIni()),
+    anggota: ringkas(kesehatan ? a : tanpaKesehatan(a), bidang, aktif, hariIni()),
+    kelengkapan: kelengkapanDataDiri(a),
     periodeAktif: aktif,
     bidangAktif,
     riwayat: riwayat.map((r) => ({ ...r, olehNama: r.diubahOleh ? (akun.get(r.diubahOleh) ?? null) : null })),
@@ -175,6 +184,7 @@ export async function detailAnggota(user: Actor, id: string) {
       sku: can(user, "anggota.sku"),
       peringatan: can(user, "anggota.peringatan"),
       buatAkun: bolehBuatAkunAnggota(user),
+      kesehatan,
     },
   };
 }
@@ -185,7 +195,7 @@ export async function ringkasanJenjang(user: Actor) {
   const [aktif, bidang] = await Promise.all([organisasiRepo().periodeAktif(), petaBidang()]);
   const today = hariIni();
   const cakupan = cakupanBaca(user);
-  const semua = (await repo.listAll({ status: ["aktif", "nonaktif"], cakupan })).map((a) => ringkas(a, bidang, aktif, today));
+  const semua = (await repo.listAll({ status: ["aktif", "nonaktif"], cakupan })).map((a) => ringkas(tanpaDataDiri(a), bidang, aktif, today));
   const per: Record<Jenjang, number> = { tamu: 0, calon_pandega: 0, pandega: 0 };
   for (const a of semua) per[a.jenjang]++;
   const akun = await petaNamaAkun();
@@ -241,7 +251,16 @@ export async function profilSaya(user: Actor) {
   const a = await anggotaRepo().get(user.anggotaId);
   if (!a) return null;
   const [aktif, bidang] = await Promise.all([organisasiRepo().periodeAktif(), petaBidang()]);
-  return { anggota: ringkas(a, bidang, aktif, hariIni()), periodeAktif: aktif };
+  return { anggota: ringkas(a, bidang, aktif, hariIni()), kelengkapan: kelengkapanDataDiri(a), periodeAktif: aktif };
+}
+
+/** Ringkasan kelengkapan data diri untuk spanduk Beranda Anggota; null bila akun belum tertaut atau bukan anggota aktif. */
+export async function kelengkapanSaya(user: Actor): Promise<Kelengkapan | null> {
+  if (!user.anggotaId) return null;
+  await authorize(user, "anggota.baca", { anggotaId: user.anggotaId });
+  const a = await anggotaRepo().get(user.anggotaId);
+  if (!a || a.status === "alumni") return null;
+  return kelengkapanDataDiri(a);
 }
 
 export async function progresSaya(user: Actor) {
@@ -279,15 +298,41 @@ export async function tambahAnggota(user: Actor, input: unknown) {
     status: v.status,
     alasanBerakhir: null,
     daftarUlangPeriodeId: null,
+    ...patchDataDiri(v, can(user, "anggota.kesehatan", SCOPE_PENUH)),
   };
   baru[kolomPelantikan(v.jenjang)] = v.status === "pendaftar" ? null : tanggal;
+  if (FIELD_DATA_DIRI.some((k) => baru[k] != null)) baru.dataDiriDiperbaruiPada = new Date();
   return withTransaction(async (u) => {
     const r = anggotaRepo(u.db);
     const rec = await r.insert(baru);
     if (v.status !== "pendaftar") await r.insertRiwayat({ anggotaId: rec.id, jenjangLama: null, jenjangBaru: v.jenjang, tanggal, diubahOleh: user.id });
-    await u.audit({ pelakuId: user.id, aksi: "anggota_dibuat", entitas: "anggota", entitasId: rec.id, sesudah: rec });
+    await u.audit({ pelakuId: user.id, aksi: "anggota_dibuat", entitas: "anggota", entitasId: rec.id, sesudah: samarkanAudit(rec) });
     return rec;
   });
+}
+
+/** Kolom yang dihitung sebagai "data diri" (mengisi `dataDiriDiperbaruiPada` saat berubah). */
+const KOLOM_DATA_DIRI = ["nim", "fakultas", "angkatan", "kontak", ...FIELD_DATA_DIRI] as const satisfies readonly (keyof AnggotaBaru)[];
+
+/** Kolom data diri tambahan yang dikirim formulir (`undefined` = tidak dikirim); data kesehatan hanya bila berizin. */
+function patchDataDiri(v: Partial<Record<FieldDataDiri, unknown>>, kesehatan: boolean): Partial<AnggotaBaru> {
+  const out: Record<string, unknown> = {};
+  for (const k of FIELD_DATA_DIRI) {
+    if (!kesehatan && (FIELD_KESEHATAN as readonly string[]).includes(k)) continue;
+    if (v[k] !== undefined) out[k] = v[k];
+  }
+  return out as Partial<AnggotaBaru>;
+}
+
+/** Kunci `patch` yang nilainya berbeda dari rekaman `sebelum` (kosong dan tidak diisi dianggap sama). */
+function kolomBerubah(sebelum: AnggotaRecord, patch: Partial<AnggotaBaru>): (keyof AnggotaBaru)[] {
+  const lama = sebelum as unknown as Record<string, unknown>;
+  return (Object.keys(patch) as (keyof AnggotaBaru)[]).filter((k) => patch[k] !== undefined && (lama[k] ?? null) !== (patch[k] ?? null));
+}
+
+function ambil<T extends object>(obj: T, kunci: readonly PropertyKey[]): Record<string, unknown> {
+  const o = obj as Record<PropertyKey, unknown>;
+  return Object.fromEntries(kunci.map((k) => [k, o[k] ?? null]));
 }
 
 export async function ubahAnggota(user: Actor, input: unknown) {
@@ -299,17 +344,71 @@ export async function ubahAnggota(user: Actor, input: unknown) {
   if (sebelum.status === "alumni") throw new AksiDitolakError("Data alumni tidak dapat diubah dari buku induk.");
   // Tanpa hak penuh (Anggota mengubah data diri), hanya kontak dan email yang boleh berubah.
   const patch: Partial<AnggotaBaru> = bolehTulisPenuh(user)
-    ? { nama: v.nama, nim: v.nim, jenisKelamin: v.jenisKelamin, racana: v.racana, fakultas: v.fakultas, angkatan: v.angkatan, kontak: v.kontak, email: v.email, bidangId: v.bidangId, status: v.status }
+    ? {
+        nama: v.nama,
+        nim: v.nim,
+        jenisKelamin: v.jenisKelamin,
+        racana: v.racana,
+        fakultas: v.fakultas,
+        angkatan: v.angkatan,
+        kontak: v.kontak,
+        email: v.email,
+        bidangId: v.bidangId,
+        status: v.status,
+        ...patchDataDiri(v, bolehLihatKesehatan(user, v.id)),
+      }
     : { kontak: v.kontak, email: v.email };
   if (patch.nim && patch.nim !== sebelum.nim) {
     const dup = await repo.findByNims([patch.nim]);
     if (dup.some((d) => d.id !== v.id)) throw new AksiDitolakError("NIM sudah terdaftar — gunakan NIM lain atau buka data anggota tersebut.", "nim");
   }
   if (patch.bidangId && !(await organisasiRepo().getBidang(patch.bidangId))) throw new AksiDitolakError("Bidang tidak ditemukan.", "bidangId");
+  const berubah = kolomBerubah(sebelum, patch);
+  if (berubah.some((k) => (KOLOM_DATA_DIRI as readonly string[]).includes(k))) patch.dataDiriDiperbaruiPada = new Date();
+  const [auditSebelum, auditSesudah] = samarkanPasanganAudit(sebelum, { ...sebelum, ...patch });
   await withTransaction(async (u) => {
     await anggotaRepo(u.db).update(v.id, patch);
-    await u.audit({ pelakuId: user.id, aksi: "anggota_diubah", entitas: "anggota", entitasId: v.id, sebelum, sesudah: { ...sebelum, ...patch } });
+    await u.audit({ pelakuId: user.id, aksi: "anggota_diubah", entitas: "anggota", entitasId: v.id, sebelum: auditSebelum, sesudah: auditSesudah });
   });
+}
+
+/**
+ * "Lengkapi data diri" oleh Anggota sendiri (Portal Anggota → Profil). Hanya menyentuh rekaman buku induk yang tertaut
+ * ke akun pengguna (`user.anggotaId`); id dari luar tidak pernah dibaca. Kolom yang boleh diubah dibatasi
+ * `perbaruiDataDiriSchema`: fakultas, angkatan, nomor WhatsApp, data diri tambahan, dan NIM selama NIM masih kosong.
+ * Nama, email, jenis kelamin/racana, jenjang, status, dan Bidang tetap diurus Sekretaris.
+ */
+export async function perbaruiDataDiri(user: Actor, input: unknown): Promise<{ berubah: string[]; kelengkapan: Kelengkapan }> {
+  if (!user.anggotaId) throw new TidakDitemukanError("Akun Anda belum tertaut ke buku induk. Hubungi Sekretaris.");
+  const anggotaId = user.anggotaId;
+  await authorize(user, "anggota.tulis", { anggotaId });
+  const v = parseInput(perbaruiDataDiriSchema, input);
+  const repo = anggotaRepo();
+  const sebelum = await repo.get(anggotaId);
+  if (!sebelum) throw new TidakDitemukanError("Profil Anggota tidak ditemukan. Hubungi Sekretaris.");
+  if (sebelum.status === "alumni") throw new AksiDitolakError("Data alumni tidak dapat diubah. Hubungi Sekretaris.");
+
+  const patch: Partial<AnggotaBaru> = { fakultas: v.fakultas, angkatan: v.angkatan, kontak: v.kontak, ...patchDataDiri(v, true) };
+  // NIM hanya boleh diisi sendiri selama masih kosong; setelah itu terkunci (perbaikan lewat Sekretaris).
+  if (v.nim) {
+    if (sebelum.nim) {
+      if (v.nim !== sebelum.nim.toUpperCase()) throw new AksiDitolakError(PESAN_DATA_DIRI.nimTerkunci, "nim");
+    } else {
+      const dup = await repo.findByNims([v.nim]);
+      if (dup.some((d) => d.id !== anggotaId)) throw new AksiDitolakError(PESAN_DATA_DIRI.nimDipakai, "nim");
+      patch.nim = v.nim;
+    }
+  }
+
+  const berubah = kolomBerubah(sebelum, patch);
+  const sesudah = { ...sebelum, ...patch };
+  if (berubah.length === 0) return { berubah: [], kelengkapan: kelengkapanDataDiri(sesudah) };
+  const [auditSebelum, auditSesudah] = samarkanPasanganAudit(ambil(sebelum, berubah), ambil(patch, berubah));
+  await withTransaction(async (u) => {
+    await anggotaRepo(u.db).update(anggotaId, { ...ambil(patch, berubah), dataDiriDiperbaruiPada: new Date() } as Partial<AnggotaBaru>);
+    await u.audit({ pelakuId: user.id, aksi: "data_diri_diperbarui", entitas: "anggota", entitasId: anggotaId, sebelum: auditSebelum, sesudah: auditSesudah });
+  });
+  return { berubah, kelengkapan: kelengkapanDataDiri(sesudah) };
 }
 
 /** Ubah jenjang (Req 3.2): mencatat jenjang lama, baru, tanggal, dan pengubah. */
@@ -592,6 +691,14 @@ export async function dataPribadi(user: Actor) {
       tanggalPelantikan: { tamuRacana: a.tglPelantikanTamu, calonPandega: a.tglPelantikanCalon, pandega: a.tglPelantikanPandega },
       bidang: a.bidangId ? (bidang.get(a.bidangId)?.nama ?? null) : null,
       status: a.status,
+      tempatLahir: a.tempatLahir ?? null,
+      tanggalLahir: a.tanggalLahir ?? null,
+      agama: a.agama ? LABEL_AGAMA[a.agama] : null,
+      alamatDomisili: a.alamatDomisili ?? null,
+      kontakDarurat: { nama: a.kontakDaruratNama ?? null, hubungan: a.kontakDaruratHubungan ?? null, telepon: a.kontakDaruratTelepon ?? null },
+      golonganDarah: a.golonganDarah ? LABEL_GOLONGAN_DARAH[a.golonganDarah] : null,
+      catatanKesehatan: a.catatanKesehatan ?? null,
+      dataDiriDiperbaruiPada: a.dataDiriDiperbaruiPada ? a.dataDiriDiperbaruiPada.toISOString() : null,
     },
     riwayatJenjang: riwayat.map((r) => ({ tanggal: r.tanggal, dari: r.jenjangLama ? LABEL_JENJANG[r.jenjangLama] : null, ke: LABEL_JENJANG[r.jenjangBaru] })),
     progresSkuSkk: progres.map((p) => ({ jenis: p.jenis.toUpperCase(), butir: p.butir, tanggalSah: p.tanggalSah })),

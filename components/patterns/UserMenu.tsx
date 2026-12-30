@@ -2,6 +2,7 @@
 
 import { LifeBuoy, LogOut, UserRound } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -15,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { keluar } from "@/lib/auth/actions";
+import { KonfirmasiAksi } from "./KonfirmasiAksi";
 
 export interface ShellUser {
   nama: string;
@@ -30,7 +32,9 @@ function initials(nama: string): string {
 }
 
 export function UserMenu({ user, profileHref, helpHref }: { user: ShellUser; profileHref?: string; helpHref?: string }) {
+  const [tanyaKeluar, setTanyaKeluar] = useState(false);
   return (
+    <>
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="ghost" size="icon" className="rounded-full">
@@ -63,17 +67,24 @@ export function UserMenu({ user, profileHref, helpHref }: { user: ShellUser; pro
               </Link>
             </DropdownMenuItem>
           ) : null}
-          {/* Server Action `keluar`: mengakhiri sesi Supabase/demo dan menghapus cookie sesi. */}
-          <form action={keluar}>
-            <DropdownMenuItem asChild className="min-h-11 w-full">
-              <button type="submit">
-                <LogOut aria-hidden="true" />
-                Keluar
-              </button>
-            </DropdownMenuItem>
-          </form>
+          {/* Menu tertutup saat item dipilih, jadi dialog konfirmasi dikendalikan dari luar DropdownMenu. */}
+          <DropdownMenuItem className="min-h-11" onSelect={() => setTanyaKeluar(true)}>
+            <LogOut aria-hidden="true" />
+            Keluar
+          </DropdownMenuItem>
         </DropdownMenuGroup>
       </DropdownMenuContent>
     </DropdownMenu>
+    {/* Server Action `keluar`: mengakhiri sesi Supabase/demo dan menghapus cookie sesi. */}
+    <KonfirmasiAksi
+      open={tanyaKeluar}
+      onOpenChange={setTanyaKeluar}
+      judul="Keluar dari akun?"
+      deskripsi="Anda perlu memasukkan email dan kata sandi lagi untuk membuka portal."
+      labelKonfirmasi="Ya, keluar"
+      teksProses="Keluar…"
+      aksiForm={keluar}
+    />
+    </>
   );
 }

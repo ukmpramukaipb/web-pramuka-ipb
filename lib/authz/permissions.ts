@@ -39,6 +39,12 @@ export const PERMISSIONS = {
   "anggota.sku": { Sekretaris: "all", Pemangku_Adat: "all" },
   /** Penerbitan surat peringatan (Req 13.6). */
   "anggota.peringatan": { Pemangku_Adat: "all" },
+  /**
+   * Golongan darah dan catatan kesehatan Anggota (data sensitif, untuk keselamatan kemah dan kegiatan lapangan):
+   * Sekretaris (buku induk), Ketua_DR dan Pemangku_Adat (penanggung jawab kegiatan dan pelantikan), Pembina, dan pemiliknya.
+   * Lihat lib/services/anggota/privasi.ts.
+   */
+  "anggota.kesehatan": { Pembina: "all", Ketua_DR: "all", Pemangku_Adat: "all", Sekretaris: "all", Anggota: "self" },
   "rapat.kelola": { Ketua_DR: "all", Pemangku_Adat: "all", Sekretaris: "all", Kepala_Bidang: "bidang" },
   "presensi.sesi": { Ketua_DR: "all", Pemangku_Adat: "all", Sekretaris: "all", Kepala_Bidang: "bidang", Ketua_Reka_Kerja: "kegiatan" },
   /** Presensi diri dan pengajuan Izin. */

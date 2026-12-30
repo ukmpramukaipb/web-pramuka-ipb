@@ -88,7 +88,11 @@ export default async function Page({ searchParams }: { searchParams: SearchParam
                     </TableCell>
                     <TableCell className="nums hidden text-right sm:table-cell">{fmtRupiah(i.nominal)}</TableCell>
                     <TableCell className="whitespace-normal">
-                      {!d.bolehKelola || i.status === "Lunas" ? null : i.status === "Menunggu Verifikasi" ? <VerifikasiIuranAksi id={i.id} nama={i.nama} /> : <BayarIuranButton id={i.id} nama={i.nama} />}
+                      {!d.bolehKelola || i.status === "Lunas" ? null : i.status === "Menunggu Verifikasi" ? (
+                        <VerifikasiIuranAksi id={i.id} nama={i.nama} bulan={fmtBulan(i.bulan)} nominal={i.nominal} />
+                      ) : (
+                        <BayarIuranButton id={i.id} nama={i.nama} bulan={fmtBulan(i.bulan)} nominal={i.nominal} />
+                      )}
                     </TableCell>
                   </TableRow>
                 ))}

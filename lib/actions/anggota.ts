@@ -36,6 +36,22 @@ export async function aksiUbahAnggota(_: ActionState, fd: FormData): Promise<Act
   return state;
 }
 
+/** "Lengkapi data diri" dari Profil Anggota; hanya rekaman milik pengguna yang login. */
+export async function aksiPerbaruiDataDiri(_: ActionState<{ persen: number }>, fd: FormData): Promise<ActionState<{ persen: number }>> {
+  return runAction(async (user) => {
+    const r = await svc.perbaruiDataDiri(user, formToObject(fd));
+    if (r.berubah.length === 0) return { message: "Tidak ada perubahan untuk disimpan.", data: { persen: r.kelengkapan.persen } };
+    revalidatePath("/anggota", "layout");
+    segarkan(user.anggotaId ?? undefined);
+    if (user.anggotaId) revalidatePath(`/pembina/anggota/${user.anggotaId}`);
+    const { terisi, total } = r.kelengkapan;
+    return {
+      message: terisi === total ? "Data diri tersimpan. Semua data penting sudah lengkap, terima kasih!" : `Data diri tersimpan. Sudah ${terisi} dari ${total} terisi.`,
+      data: { persen: r.kelengkapan.persen },
+    };
+  });
+}
+
 export async function aksiUbahJenjang(_: ActionState, fd: FormData): Promise<ActionState> {
   return runAction(async (user) => {
     await svc.ubahJenjang(user, formToObject(fd));

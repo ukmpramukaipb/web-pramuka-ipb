@@ -104,7 +104,7 @@ async function petaKegiatan() {
 }
 
 /** Akun yang memegang salah satu Peran pada hari ini (penerima notifikasi). */
-async function userIdsPeran(roles: readonly Role[]): Promise<string[]> {
+export async function userIdsPeran(roles: readonly Role[]): Promise<string[]> {
   const tanggal = hariIni();
   return [...new Set((await organisasiRepo().listPeran()).filter((p) => roles.includes(p.role) && peranBerlaku(p, tanggal)).map((p) => p.userId))];
 }
@@ -115,7 +115,8 @@ function pesanSaldoNegatif(nama: string, saldoSesudah: number): string {
   return `Saldo ${nama} akan menjadi ${fmtRupiah(saldoSesudah)} (negatif). Centang konfirmasi untuk tetap menyimpan.`;
 }
 
-const tidakAktifIuran = (t: TransaksiRecord) => Boolean(t.iuranId || t.pengajuanDanaId);
+/** Transaksi tertaut modul lain (Iuran, Tagihan, pencairan) hanya diubah dari modul asalnya. */
+const tidakAktifIuran = (t: TransaksiRecord) => Boolean(t.iuranId || t.tagihanAnggotaId || t.pengajuanDanaId);
 
 /* ---------------- Pembacaan: Transaksi dan Buku_Kas ---------------- */
 
@@ -135,6 +136,7 @@ export interface TransaksiItem {
   dibatalkan: boolean;
   alasanUbah: string | null;
   dariIuran: boolean;
+  dariTagihan: boolean;
   dariPencairan: boolean;
   /** Transaksi biasa yang belum dibatalkan dan dapat diubah oleh Bendahara. */
   bolehUbah: boolean;
@@ -166,6 +168,7 @@ function keItem(t: TransaksiRecord, k: KonteksKeuangan, kegiatan: ReadonlyMap<st
     dibatalkan: t.dibatalkan,
     alasanUbah: t.alasanUbah,
     dariIuran: Boolean(t.iuranId),
+    dariTagihan: Boolean(t.tagihanAnggotaId),
     dariPencairan: Boolean(t.pengajuanDanaId),
     bolehUbah: bolehKelola && !t.dibatalkan && !tidakAktifIuran(t),
   };
@@ -280,7 +283,7 @@ export async function ubahTransaksi(user: Actor, input: unknown) {
   const v = parseInput(ubahTransaksiSchema, input);
   const sebelum = await muatTransaksi(v.id);
   if (sebelum.dibatalkan) throw new AksiDitolakError("Transaksi yang sudah dibatalkan tidak dapat diubah.");
-  if (tidakAktifIuran(sebelum)) throw new AksiDitolakError("Transaksi ini tertaut ke Iuran atau Pengajuan Dana, sehingga tidak dapat diubah langsung. Batalkan dari modul asalnya.");
+  if (tidakAktifIuran(sebelum)) throw new AksiDitolakError("Transaksi ini tertaut ke Iuran, Tagihan, atau Pengajuan Dana, sehingga tidak dapat diubah langsung. Batalkan dari modul asalnya.");
   if (v.kegiatanId && !(await kegiatanRepo().getKegiatan(v.kegiatanId))) throw new AksiDitolakError("Kegiatan tidak ditemukan.", "kegiatanId");
   const k = await muatKonteks();
   const saldo = saldoBuku(k, sebelum.bukuKasId);
@@ -301,7 +304,7 @@ export async function batalkanTransaksi(user: Actor, input: unknown) {
   await authorize(user, "keuangan.kelola");
   const v = parseInput(batalTransaksiSchema, input);
   const sebelum = await muatTransaksi(v.id);
-  if (tidakAktifIuran(sebelum)) throw new AksiDitolakError("Transaksi ini tertaut ke Iuran atau Pengajuan Dana, sehingga tidak dapat dibatalkan langsung.");
+  if (tidakAktifIuran(sebelum)) throw new AksiDitolakError("Transaksi ini tertaut ke Iuran, Tagihan, atau Pengajuan Dana, sehingga tidak dapat dibatalkan langsung.");
   const { domain } = await muatKonteks();
   const hasil = batalkanDomain(domain, v.id, v.alasan); // melempar bila sudah dibatalkan
   const sesudah = hasil.find((t) => t.id === v.id)!;
@@ -800,11 +803,14 @@ export async function opsiLaporan(user: Actor) {
   };
 }
 
-/** Bukti Transaksi terbuka bagi Anggota yang boleh melihat transparansi (Req 20.2); bukti Iuran perorangan tidak pernah dibuka lewat sini. */
+/**
+ * Bukti Transaksi terbuka bagi Anggota yang boleh melihat transparansi (Req 20.2); bukti Iuran perorangan tidak pernah
+ * dibuka lewat sini, dan bukti bayar Tagihan perorangan hanya untuk Bendahara.
+ */
 export async function bukaBuktiTransaksi(user: Actor, id: string): Promise<{ path: string | null; transaksi: TransaksiRecord }> {
   await authorize(user, "keuangan.transparansi");
   const t = await muatTransaksi(id);
-  if (t.dibatalkan || t.iuranId) throw new TidakDitemukanError("Bukti tidak tersedia.");
+  if (t.dibatalkan || t.iuranId || (t.tagihanAnggotaId && !can(user, "keuangan.kelola"))) throw new TidakDitemukanError("Bukti tidak tersedia.");
   return { path: t.buktiPath, transaksi: t };
 }
 

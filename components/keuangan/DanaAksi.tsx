@@ -2,7 +2,7 @@
 
 import { Banknote, CircleCheck, CircleX, HandCoins, Plus, Target, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
+import { SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
@@ -130,18 +130,25 @@ export function AjukanDanaDialog({ kegiatan, hari }: { kegiatan: readonly { id: 
   );
 }
 
-/** Setujui langsung (satu slot persetujuan) atau tolak dengan alasan wajib (Req 18.3, 18.4). */
-export function PutusanPengajuan({ id, judul, bolehSetujui, bolehTolak }: { id: string; judul: string; bolehSetujui: boolean; bolehTolak: boolean }) {
+/** Setujui (satu slot persetujuan, dengan konfirmasi) atau tolak dengan alasan wajib (Req 18.3, 18.4). */
+export function PutusanPengajuan({ id, judul, total, bolehSetujui, bolehTolak }: { id: string; judul: string; total: number; bolehSetujui: boolean; bolehTolak: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       {bolehSetujui ? (
-        <ActionForm action={aksiPutusPengajuan} errorDisplay="toast">
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="keputusan" value="setujui" />
-          <SubmitButton size="sm" pendingText="Menyetujui…" icon={<CircleCheck data-icon="inline-start" aria-hidden="true" />} aria-label={`Setujui pengajuan ${judul}`}>
-            Setujui
-          </SubmitButton>
-        </ActionForm>
+        <FormDialog
+          trigger={
+            <Button size="sm" aria-label={`Setujui pengajuan ${judul}`}>
+              <CircleCheck data-icon="inline-start" aria-hidden="true" />
+              Setujui
+            </Button>
+          }
+          title="Setujui pengajuan dana?"
+          description={`${judul} · ${fmtRupiah(total)}. Persetujuan Anda tercatat dan tidak bisa ditarik kembali. Dana bisa dicairkan setelah Bendahara dan Ketua DR sama-sama menyetujui.`}
+          action={aksiPutusPengajuan}
+          submitLabel="Ya, setujui"
+          pendingText="Menyetujui…"
+          hidden={{ id, keputusan: "setujui" }}
+        />
       ) : null}
       {bolehTolak ? (
         <FormDialog

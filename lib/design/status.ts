@@ -91,6 +91,13 @@ export const statusMap = {
     "Menunggu Verifikasi": s("Menunggu verifikasi", "info", "hourglass"),
     Lunas: s("Lunas", "success", "check"),
   },
+  /** Tagihan sekali bayar (QRIS statis, verifikasi manual Bendahara). */
+  tagihan: {
+    belum_bayar: s("Belum bayar", "warning", "alert"),
+    menunggu_verifikasi: s("Menunggu verifikasi", "info", "hourglass"),
+    lunas: s("Lunas", "success", "check"),
+    dibebaskan: s("Dibebaskan", "neutral", "badge-check"),
+  },
   pengajuan_dana: {
     Diajukan: s("Diajukan", "info", "send"),
     Disetujui: s("Disetujui", "success", "check"),

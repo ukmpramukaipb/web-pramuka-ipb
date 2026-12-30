@@ -2,14 +2,16 @@
 
 import { RotateCcw } from "lucide-react";
 import { ActionForm, SubmitButton } from "@/components/forms/fields";
+import { FormDialog } from "@/components/forms/FormDialog";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { aksiKirimUlangEmail } from "@/lib/actions/sistem";
 import { fmtWaktu } from "@/lib/format";
 import { LABEL_KATEGORI, type KategoriNotifikasi } from "@/lib/notif/types";
 import type { EmailBermasalahView } from "@/lib/services/sistem";
 
 /**
- * Daftar email gagal / tidak dikirim di outbox, dengan "Coba kirim ulang" per email atau sekaligus.
+ * Daftar email gagal / tidak dikirim di outbox, dengan "Coba kirim ulang" per email atau sekaligus (dengan konfirmasi).
  * Tombol nonaktif bila email belum diatur (kiriman ulang pasti gagal).
  */
 export function DaftarEmailGagal({ daftar, emailSiap }: { daftar: readonly EmailBermasalahView[]; emailSiap: boolean }) {
@@ -40,14 +42,21 @@ export function DaftarEmailGagal({ daftar, emailSiap }: { daftar: readonly Email
         ))}
       </ul>
       {daftar.length > 1 ? (
-        <ActionForm action={aksiKirimUlangEmail} errorDisplay="toast">
-          {daftar.map((e) => (
-            <input key={e.id} type="hidden" name="id" value={e.id} />
-          ))}
-          <SubmitButton variant="outline" disabled={!emailSiap} pendingText="Mengirim…" icon={<RotateCcw data-icon="inline-start" aria-hidden="true" />}>
-            Kirim ulang semua ({daftar.length})
-          </SubmitButton>
-        </ActionForm>
+        <FormDialog
+          trigger={
+            <Button variant="outline" className="w-fit" disabled={!emailSiap}>
+              <RotateCcw data-icon="inline-start" aria-hidden="true" />
+              Kirim ulang semua ({daftar.length})
+            </Button>
+          }
+          title={`Kirim ulang ${daftar.length} email?`}
+          description="Semua email di daftar ini dikirim lagi sekarang ke penerimanya masing-masing. Email yang sudah terkirim tidak bisa ditarik kembali."
+          action={aksiKirimUlangEmail}
+          submitLabel={`Ya, kirim ulang ${daftar.length} email`}
+          pendingText="Mengirim…"
+        >
+          {() => daftar.map((e) => <input key={e.id} type="hidden" name="id" value={e.id} />)}
+        </FormDialog>
       ) : null}
       {!emailSiap ? <p className="text-xs text-muted-foreground">Kirim ulang baru bisa dipakai setelah email diatur (BREVO_API_KEY atau RESEND_API_KEY, dan EMAIL_FROM).</p> : null}
     </div>

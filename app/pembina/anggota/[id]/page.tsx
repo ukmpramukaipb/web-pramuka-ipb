@@ -1,7 +1,9 @@
 import { ClipboardList, FileWarning, TriangleAlert } from "lucide-react";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { DataDiriRincian } from "@/components/anggota/DataDiriRincian";
 import { JenjangRail } from "@/components/anggota/JenjangRail";
+import { KelengkapanDataDiri } from "@/components/anggota/KelengkapanDataDiri";
 import { SkuSkkPanel } from "@/components/anggota/SkuSkkPanel";
 import { RincianKomponen } from "@/components/keaktifan/RincianKomponen";
 import { SkorMedali } from "@/components/keaktifan/SkorMedali";
@@ -20,6 +22,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { requirePortalUser } from "@/lib/authz/session";
 import { LABEL_JENJANG } from "@/lib/domain/jenjang";
 import { fmtTanggal, fmtWaktu, LABEL_RACANA } from "@/lib/format";
+import { kelengkapanDataDiri } from "@/lib/services/anggota/kelengkapan";
+import { bolehLihatKesehatan } from "@/lib/services/anggota/privasi";
 import { TidakDitemukanError } from "@/lib/services/errors";
 import { muatHalaman } from "@/lib/services/guard-page";
 import { LABEL_ALASAN } from "@/lib/services/keaktifan";
@@ -125,6 +129,17 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
           </CardContent>
         </Card>
       </div>
+
+      <Card className="mt-6">
+        <CardHeader>
+          <CardTitle>Data pribadi dan kontak darurat</CardTitle>
+          <CardDescription>Diisi anggota sendiri lewat Profil atau oleh Sekretaris.</CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+          <KelengkapanDataDiri k={kelengkapanDataDiri(a)} />
+          <DataDiriRincian a={a} kesehatan={bolehLihatKesehatan(user, a.id)} hariIni={hariIni()} />
+        </CardContent>
+      </Card>
 
       <Card className="mt-6">
         <CardHeader>

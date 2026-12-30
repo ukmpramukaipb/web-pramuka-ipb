@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleCheck, CircleX, Paperclip, Settings2, Upload } from "lucide-react";
-import { ActionForm, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
+import { TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { FileUploadLangsung } from "@/components/patterns/FileUploadLangsung";
 import { Button } from "@/components/ui/button";
@@ -29,20 +29,28 @@ export function NominalIuranDialog({ nominal }: { nominal: number }) {
   );
 }
 
-/** Catat pembayaran: tagihan Lunas dan Pemasukan Kas Induk (Req 19.3). */
-export function BayarIuranButton({ id, nama }: { id: string; nama: string }) {
+/** Catat pembayaran: tagihan Lunas dan Pemasukan Kas Induk (Req 19.3). Minta konfirmasi karena tidak bisa dibatalkan. */
+export function BayarIuranButton({ id, nama, bulan, nominal }: { id: string; nama: string; bulan: string; nominal: number }) {
   return (
-    <ActionForm action={aksiCatatBayarIuran} errorDisplay="toast">
-      <input type="hidden" name="id" value={id} />
-      <SubmitButton size="sm" variant="outline" pendingText="Mencatat…" icon={<CircleCheck data-icon="inline-start" aria-hidden="true" />} aria-label={`Catat bayar iuran ${nama}`}>
-        Catat bayar
-      </SubmitButton>
-    </ActionForm>
+    <FormDialog
+      trigger={
+        <Button size="sm" variant="outline" aria-label={`Catat bayar iuran ${nama}`}>
+          <CircleCheck data-icon="inline-start" aria-hidden="true" />
+          Catat bayar
+        </Button>
+      }
+      title="Catat iuran ini lunas?"
+      description={`${nama} · ${bulan} · ${fmtRupiah(nominal)}. Iuran menjadi Lunas dan Pemasukan Kas Induk dicatat. Pastikan uangnya sudah Anda terima.`}
+      action={aksiCatatBayarIuran}
+      submitLabel="Ya, catat lunas"
+      pendingText="Mencatat…"
+      hidden={{ id }}
+    />
   );
 }
 
-/** Verifikasi bukti transfer Anggota: terima langsung atau tolak dengan alasan (Req 19.5). */
-export function VerifikasiIuranAksi({ id, nama }: { id: string; nama: string }) {
+/** Verifikasi bukti transfer Anggota: terima (dengan konfirmasi) atau tolak dengan alasan (Req 19.5). */
+export function VerifikasiIuranAksi({ id, nama, bulan, nominal }: { id: string; nama: string; bulan: string; nominal: number }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button asChild variant="ghost" size="sm">
@@ -51,13 +59,20 @@ export function VerifikasiIuranAksi({ id, nama }: { id: string; nama: string }) 
           Lihat bukti
         </a>
       </Button>
-      <ActionForm action={aksiVerifikasiIuran} errorDisplay="toast">
-        <input type="hidden" name="id" value={id} />
-        <input type="hidden" name="keputusan" value="terima" />
-        <SubmitButton size="sm" pendingText="Memverifikasi…" icon={<CircleCheck data-icon="inline-start" aria-hidden="true" />} aria-label={`Terima bukti iuran ${nama}`}>
-          Terima
-        </SubmitButton>
-      </ActionForm>
+      <FormDialog
+        trigger={
+          <Button size="sm" aria-label={`Terima bukti iuran ${nama}`}>
+            <CircleCheck data-icon="inline-start" aria-hidden="true" />
+            Terima
+          </Button>
+        }
+        title="Terima bukti iuran?"
+        description={`${nama} · ${bulan} · ${fmtRupiah(nominal)}. Iuran menjadi Lunas dan Pemasukan Kas Induk dicatat. Pastikan uangnya sudah masuk.`}
+        action={aksiVerifikasiIuran}
+        submitLabel="Terima bukti"
+        pendingText="Memverifikasi…"
+        hidden={{ id, keputusan: "terima" }}
+      />
       <FormDialog
         trigger={
           <Button variant="destructive-subtle" size="sm" aria-label={`Tolak bukti iuran ${nama}`}>

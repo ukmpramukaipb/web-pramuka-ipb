@@ -1,7 +1,11 @@
 import { signToken, verifyToken } from "./signed-token";
 
-/** Sesi berakhir setelah 7 hari tanpa aktivitas (Req 1.5). */
-export const IDLE_TIMEOUT_MS = 7 * 24 * 60 * 60 * 1000;
+/**
+ * Sesi berakhir setelah 30 menit tanpa aktivitas (Req 1.5). Umur cookie aktivitas dan penanda masuk sama dengan
+ * batas ini. Aktivitas = membuka halaman portal, atau detak dari `PenjagaSesi` saat pengguna benar-benar memakai
+ * halaman (lihat lib/auth/penjaga-sesi.ts).
+ */
+export const IDLE_TIMEOUT_MS = 30 * 60 * 1000;
 /** Cookie aktivitas ditulis ulang paling sering sekali per menit. */
 export const ACTIVITY_REFRESH_MS = 60 * 1000;
 

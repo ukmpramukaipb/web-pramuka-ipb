@@ -81,7 +81,7 @@ export function PengajuanDaftar({ items, bukuKas = [], hari, kosongJudul, kosong
                 {p.status === "Ditolak" && p.alasanTolak ? <p className="text-sm text-danger-text">Ditolak: {p.alasanTolak}</p> : null}
                 {p.bolehSetujui || p.bolehTolak || p.bolehCairkan ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    <PutusanPengajuan id={p.id} judul={judul} bolehSetujui={p.bolehSetujui} bolehTolak={p.bolehTolak} />
+                    <PutusanPengajuan id={p.id} judul={judul} total={p.total} bolehSetujui={p.bolehSetujui} bolehTolak={p.bolehTolak} />
                     {p.bolehCairkan && bukuKas.length > 0 ? <CairkanDialog id={p.id} judul={judul} total={p.total} bukuKas={bukuKas} hari={hari} /> : null}
                   </div>
                 ) : null}

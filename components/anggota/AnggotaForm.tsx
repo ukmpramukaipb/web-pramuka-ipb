@@ -10,8 +10,9 @@ import { FieldGroup } from "@/components/ui/field";
 import { aksiTambahAnggota, aksiUbahAnggota } from "@/lib/actions/anggota";
 import type { ActionState } from "@/lib/services/action-state";
 import { FAKULTAS } from "@/lib/validation/fakultas";
+import { IsianDataDiri, type NilaiDataDiriTambahan } from "./IsianDataDiri";
 
-export interface AnggotaFormNilai {
+export interface AnggotaFormNilai extends Partial<NilaiDataDiriTambahan> {
   id?: string;
   nama: string;
   nim: string;
@@ -25,8 +26,24 @@ export interface AnggotaFormNilai {
   status: string;
 }
 
-/** Formulir buku induk (tambah/ubah). Racana mengikuti jenis kelamin (STK putra, IPK putri) dan tetap dapat diubah. */
-export function AnggotaForm({ mode, nilai, bidang }: { mode: "baru" | "ubah"; nilai?: AnggotaFormNilai; bidang: { value: string; label: string }[] }) {
+/**
+ * Formulir buku induk (tambah/ubah). Racana mengikuti jenis kelamin (STK putra, IPK putri) dan tetap dapat diubah.
+ * Data diri tambahan memakai isian yang sama dengan "Lengkapi data diri" milik Anggota; data kesehatan hanya
+ * tampil bila `kesehatan` (izin `anggota.kesehatan`).
+ */
+export function AnggotaForm({
+  mode,
+  nilai,
+  bidang,
+  hariIni,
+  kesehatan = false,
+}: {
+  mode: "baru" | "ubah";
+  nilai?: AnggotaFormNilai;
+  bidang: { value: string; label: string }[];
+  hariIni: string;
+  kesehatan?: boolean;
+}) {
   const [racana, setRacana] = useState(nilai?.racana ?? "");
   const [kunciRacana, setKunciRacana] = useState(0);
   const action = (mode === "baru" ? aksiTambahAnggota : aksiUbahAnggota) as (p: ActionState<unknown>, fd: FormData) => Promise<ActionState<unknown>>;
@@ -96,6 +113,10 @@ export function AnggotaForm({ mode, nilai, bidang }: { mode: "baru" | "ubah"; ni
                     error={e.status}
                   />
                 </div>
+                <p className="-mb-2 text-sm text-pretty text-muted-foreground">
+                  Data pribadi di bawah boleh dikosongkan; anggota juga bisa melengkapinya sendiri lewat menu Profil.
+                </p>
+                <IsianDataDiri nilai={nilai} e={e} hariIni={hariIni} kesehatan={kesehatan} untuk="sekretaris" />
                 {mode === "baru" ? (
                   <div className="grid gap-4 border-t border-border pt-5 sm:grid-cols-2">
                     <SelectField

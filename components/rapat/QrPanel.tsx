@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import QRCode from "qrcode";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ActionForm, SubmitButton } from "@/components/forms/fields";
+import { FormDialog } from "@/components/forms/FormDialog";
+import { useLayarTetapAktif } from "@/components/patterns/PenjagaSesi";
 import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,6 +41,10 @@ export function QrPanel({ awal, pollMs = 4000 }: Props) {
   const offset = useRef(awal.waktuServer - Date.now());
   const panel = useRef<HTMLDivElement>(null);
   const sedangMuat = useRef(false);
+
+  // Layar ini dipasang di proyektor sepanjang rapat tanpa disentuh: selama terlihat, sesi masuk tidak berakhir
+  // (batas idle 30 menit) dan polling di bawah tetap berjalan. Setelah sesi presensi ditutup, batas berlaku lagi.
+  useLayarTetapAktif(data.sesi !== "ditutup");
 
   const muat = useCallback(async () => {
     if (sedangMuat.current) return;
@@ -201,12 +207,32 @@ export function QrPanel({ awal, pollMs = 4000 }: Props) {
                   {penuh ? <Minimize2 data-icon="inline-start" aria-hidden="true" /> : <Maximize2 data-icon="inline-start" aria-hidden="true" />}
                   {penuh ? "Keluar layar penuh" : "Layar penuh"}
                 </Button>
-                <ActionForm action={aksiTutupSesi} onSuccess={() => { void muat(); router.refresh(); }} errorDisplay="toast">
-                  <input type="hidden" name="rapatId" value={awal.rapat.id} />
-                  <SubmitButton variant="destructive-subtle" icon={<DoorClosed data-icon="inline-start" aria-hidden="true" />} pendingText="Menutup…">
-                    Tutup sesi
-                  </SubmitButton>
-                </ActionForm>
+                <FormDialog
+                  trigger={
+                    <Button
+                      type="button"
+                      variant="destructive-subtle"
+                      // Dialog tampil di luar panel; keluar dari layar penuh dulu agar dialog terlihat.
+                      onClick={() => {
+                        if (document.fullscreenElement) void document.exitFullscreen();
+                      }}
+                    >
+                      <DoorClosed data-icon="inline-start" aria-hidden="true" />
+                      Tutup sesi
+                    </Button>
+                  }
+                  title="Tutup sesi presensi?"
+                  description="Kode QR berhenti berlaku dan peserta wajib yang belum presensi tanpa izin dicatat Alpa. Sesi yang sudah ditutup tidak bisa dibuka lagi; perbaikan hanya lewat koreksi presensi satu per satu."
+                  action={aksiTutupSesi}
+                  submitLabel="Ya, tutup sesi"
+                  submitVariant="destructive"
+                  pendingText="Menutup…"
+                  hidden={{ rapatId: awal.rapat.id }}
+                  onSuccess={() => {
+                    void muat();
+                    router.refresh();
+                  }}
+                />
               </>
             ) : null}
           </div>

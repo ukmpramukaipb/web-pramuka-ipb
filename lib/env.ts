@@ -33,7 +33,7 @@ export function authMode(): AuthMode {
 const DEMO_ONLY_SECRET = "mode-demo-racana-ipb-bukan-untuk-produksi-0123456789";
 
 /**
- * Rahasia HMAC untuk cookie aktivitas (batas idle 7 hari) dan cookie sesi demo.
+ * Rahasia HMAC untuk cookie aktivitas (batas idle 30 menit) dan cookie sesi demo.
  * Wajib `AUTH_SECRET` (≥32 karakter) pada mode Supabase; mode demo memakai rahasia bawaan.
  */
 export function authSecret(): string {

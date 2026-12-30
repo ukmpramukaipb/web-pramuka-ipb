@@ -1,7 +1,7 @@
 "use client";
 
 import { BadgeCheck, ClipboardCheck, GraduationCap, TrendingUp } from "lucide-react";
-import { ActionForm, SelectField, SubmitButton, TextareaField, TextField } from "@/components/forms/fields";
+import { SelectField, TextareaField, TextField } from "@/components/forms/fields";
 import { FormDialog } from "@/components/forms/FormDialog";
 import { Button } from "@/components/ui/button";
 import { aksiAkhiriKeanggotaan, aksiDaftarUlang, aksiSahkanButir, aksiUbahJenjang } from "@/lib/actions/anggota";
@@ -9,35 +9,41 @@ import { LABEL_JENJANG, type JenjangKode } from "@/lib/domain/jenjang";
 
 const JENJANG: JenjangKode[] = ["tamu", "calon_pandega", "pandega"];
 
-export function UbahJenjangForm({ anggotaId, jenjang, hariIni }: { anggotaId: string; jenjang: JenjangKode; hariIni: string }) {
+/**
+ * Ubah jenjang lewat dialog: Sekretaris memilih jenjang dan tanggal, lalu mengonfirmasi. Perubahan masuk riwayat
+ * jenjang dan Anggota menerima notifikasi, jadi tidak dijalankan dengan satu klik.
+ */
+export function UbahJenjangDialog({ anggotaId, nama, jenjang, hariIni }: { anggotaId: string; nama: string; jenjang: JenjangKode; hariIni: string }) {
   const berikut = JENJANG[JENJANG.indexOf(jenjang) + 1];
   return (
-    <ActionForm action={aksiUbahJenjang} resetOnSuccess className="flex flex-col gap-4">
-      {(state) => {
-        const e = state.fieldErrors ?? {};
-        return (
-          <>
-            <input type="hidden" name="anggotaId" value={anggotaId} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <SelectField
-                name="jenjangBaru"
-                label="Jenjang baru"
-                required
-                defaultValue={berikut}
-                options={JENJANG.filter((j) => j !== jenjang).map((j) => ({ value: j, label: LABEL_JENJANG[j] }))}
-                error={e.jenjangBaru}
-              />
-              <TextField name="tanggal" label="Tanggal pelantikan" type="date" required max={hariIni} defaultValue={hariIni} error={e.tanggal} />
-            </div>
-            <div className="flex justify-end">
-              <SubmitButton variant="secondary" icon={<TrendingUp data-icon="inline-start" aria-hidden="true" />}>
-                Catat perubahan jenjang
-              </SubmitButton>
-            </div>
-          </>
-        );
-      }}
-    </ActionForm>
+    <FormDialog
+      trigger={
+        <Button variant="secondary">
+          <TrendingUp data-icon="inline-start" aria-hidden="true" />
+          Ubah jenjang
+        </Button>
+      }
+      title={`Ubah jenjang ${nama}?`}
+      description={`Saat ini ${LABEL_JENJANG[jenjang]}. Perubahan tercatat di riwayat jenjang dan ${nama} menerima notifikasi.`}
+      action={aksiUbahJenjang}
+      submitLabel="Ya, catat perubahan jenjang"
+      hidden={{ anggotaId }}
+      className="max-h-[90dvh] overflow-y-auto sm:max-w-md"
+    >
+      {(e) => (
+        <>
+          <SelectField
+            name="jenjangBaru"
+            label="Jenjang baru"
+            required
+            defaultValue={berikut}
+            options={JENJANG.filter((j) => j !== jenjang).map((j) => ({ value: j, label: LABEL_JENJANG[j] }))}
+            error={e.jenjangBaru}
+          />
+          <TextField name="tanggal" label="Tanggal pelantikan" type="date" required max={hariIni} defaultValue={hariIni} error={e.tanggal} />
+        </>
+      )}
+    </FormDialog>
   );
 }
 
@@ -85,13 +91,39 @@ export function AkhiriKeanggotaanDialog({ anggotaId, nama }: { anggotaId: string
   );
 }
 
-export function DaftarUlangButton({ anggotaId, periode, label = "Catat daftar ulang", size = "sm" }: { anggotaId: string; periode: string; label?: string; size?: "sm" | "default" }) {
+/** Catat daftar ulang (oleh Sekretaris atau Anggota sendiri) setelah konfirmasi; tidak dapat dibatalkan dari aplikasi. */
+export function DaftarUlangButton({
+  anggotaId,
+  periode,
+  nama,
+  label = "Catat daftar ulang",
+  size = "sm",
+}: {
+  anggotaId: string;
+  periode: string;
+  /** Nama Anggota bila dicatat orang lain (Sekretaris); kosong = Anggota mendaftar ulang sendiri. */
+  nama?: string;
+  label?: string;
+  size?: "sm" | "default";
+}) {
   return (
-    <ActionForm action={aksiDaftarUlang} errorDisplay="toast">
-      <input type="hidden" name="anggotaId" value={anggotaId} />
-      <SubmitButton variant="outline" size={size} pendingText="Mencatat…" icon={<ClipboardCheck data-icon="inline-start" aria-hidden="true" />} aria-label={`${label} Periode ${periode}`}>
-        {label}
-      </SubmitButton>
-    </ActionForm>
+    <FormDialog
+      trigger={
+        <Button variant="outline" size={size} aria-label={`${label} Periode ${periode}${nama ? ` untuk ${nama}` : ""}`}>
+          <ClipboardCheck data-icon="inline-start" aria-hidden="true" />
+          {label}
+        </Button>
+      }
+      title={nama ? `Catat daftar ulang ${nama}?` : `Daftar ulang Periode ${periode}?`}
+      description={
+        nama
+          ? `${nama} tercatat ikut Periode ${periode}. Catatan ini tidak bisa dibatalkan dari aplikasi.`
+          : `Anda menyatakan tetap aktif dan ikut Periode ${periode}. Pastikan data diri Anda sudah benar sebelum melanjutkan.`
+      }
+      action={aksiDaftarUlang}
+      submitLabel={nama ? "Ya, catat daftar ulang" : "Ya, daftar ulang"}
+      pendingText="Mencatat…"
+      hidden={{ anggotaId }}
+    />
   );
 }

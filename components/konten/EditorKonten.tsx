@@ -12,6 +12,7 @@ import { Dialog as DialogPrimitive } from "radix-ui";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { FormNotice } from "@/components/auth/FormNotice";
+import { KonfirmasiAksi } from "@/components/patterns/KonfirmasiAksi";
 import { PageHeader } from "@/components/patterns/PageHeader";
 import { StatusBadge } from "@/components/patterns/StatusBadge";
 import { AlbumGaleri } from "@/components/publik/kartu";
@@ -91,6 +92,7 @@ export function EditorKonten({ awal, breadcrumbs, maksFoto }: { awal: KontenEdit
   const [lokalGagal, setLokalGagal] = useState(false);
   const [pratinjau, setPratinjau] = useState(false);
   const [konfirmasiTarik, setKonfirmasiTarik] = useState(false);
+  const [konfirmasiTerbit, setKonfirmasiTerbit] = useState(false);
   const [sekarang, setSekarang] = useState<number | null>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
 
@@ -206,7 +208,8 @@ export function EditorKonten({ awal, breadcrumbs, maksFoto }: { awal: KontenEdit
     requestAnimationFrame(() => noticeRef.current?.focus());
   }, []);
 
-  async function simpan(aksi: Aksi) {
+  /** Periksa isian sebelum dikirim; false = galat sudah ditampilkan. */
+  function periksa(aksi: Aksi): boolean {
     const g: Record<string, string> = {};
     if (judul.trim().length < 3) g.judul = "Judul wajib diisi (min. 3 karakter)";
     if (jenis === "berita" && panjangTeks(isi) < 10) g.isi = "Isi berita wajib diisi (min. 10 karakter)";
@@ -214,9 +217,24 @@ export function EditorKonten({ awal, breadcrumbs, maksFoto }: { awal: KontenEdit
     const siap = foto.filter((f) => f.status === "siap").length;
     if (jenis === "galeri" && terbit && siap === 0) g.media = "Album yang diterbitkan harus memuat minimal satu foto.";
     if (modeTanggal === "pilih" && !waktuWibKeDate(tanggal)) g.terbitPada = "Isi tanggal dan jam terbit, atau pilih Saat diterbitkan.";
-    if (foto.some((f) => f.status === "memproses" || f.status === "mengunggah")) return tampilkanGalat("Tunggu sampai semua foto selesai diunggah, lalu tekan simpan lagi.", g);
-    if (foto.some((f) => f.status === "gagal")) return tampilkanGalat("Ada foto yang gagal diunggah. Tekan Coba lagi pada foto itu, atau hapus fotonya.", { ...g, media: "Ada foto yang gagal diunggah." });
-    if (Object.keys(g).length > 0) return tampilkanGalat("Periksa isian yang ditandai merah.", g);
+    if (foto.some((f) => f.status === "memproses" || f.status === "mengunggah")) {
+      tampilkanGalat("Tunggu sampai semua foto selesai diunggah, lalu tekan simpan lagi.", g);
+      return false;
+    }
+    if (foto.some((f) => f.status === "gagal")) {
+      tampilkanGalat("Ada foto yang gagal diunggah. Tekan Coba lagi pada foto itu, atau hapus fotonya.", { ...g, media: "Ada foto yang gagal diunggah." });
+      return false;
+    }
+    if (Object.keys(g).length > 0) {
+      tampilkanGalat("Periksa isian yang ditandai merah.", g);
+      return false;
+    }
+    return true;
+  }
+
+  async function simpan(aksi: Aksi) {
+    if (!periksa(aksi)) return;
+    const terbit = aksi === "terbit";
 
     const fd = new FormData();
     fd.set("id", kontenId);
@@ -275,7 +293,10 @@ export function EditorKonten({ awal, breadcrumbs, maksFoto }: { awal: KontenEdit
 
   const jalankan = (aksi: Aksi) => {
     if (aksi === "tarik" && status === "terbit") setKonfirmasiTarik(true);
-    else void simpan(aksi);
+    // Terbit sekarang (bukan dijadwalkan): langsung terlihat semua pengunjung, jadi ditanyakan dulu.
+    else if (aksi === "terbit" && status !== "terbit" && !masaDepan) {
+      if (periksa(aksi)) setKonfirmasiTerbit(true);
+    } else void simpan(aksi);
   };
 
   const keteranganTerbit = (() => {
@@ -545,6 +566,17 @@ export function EditorKonten({ awal, breadcrumbs, maksFoto }: { awal: KontenEdit
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <KonfirmasiAksi
+        open={konfirmasiTerbit}
+        onOpenChange={setKonfirmasiTerbit}
+        judul={`Terbitkan ${label} sekarang?`}
+        deskripsi={`${label === "berita" ? "Berita" : "Album"} ini langsung tampil di situs umum dan bisa dilihat semua pengunjung. Anda bisa menariknya lagi kapan saja. Periksa dulu lewat Pratinjau bila belum yakin.`}
+        labelKonfirmasi={`Ya, terbitkan ${label}`}
+        onKonfirmasi={() => {
+          void simpan("terbit");
+        }}
+      />
 
       <DialogPrimitive.Root open={pratinjau} onOpenChange={setPratinjau}>
         <DialogPrimitive.Portal>

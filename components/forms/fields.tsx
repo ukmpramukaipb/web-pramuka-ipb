@@ -35,6 +35,11 @@ export function useActionFeedback(state: ActionState<unknown>, opts: { onSuccess
 
 const PendingContext = createContext(false);
 
+/** Status pending `ActionForm` terdekat, untuk tombol buatan sendiri (mis. tombol yang membuka dialog konfirmasi). */
+export function useActionFormPending(): boolean {
+  return useContext(PendingContext);
+}
+
 type Aksi<D> = (prev: ActionState<D>, fd: FormData) => Promise<ActionState<D>>;
 
 interface ActionFormProps<D> extends Omit<React.ComponentProps<"form">, "action" | "children" | "onSubmit"> {
